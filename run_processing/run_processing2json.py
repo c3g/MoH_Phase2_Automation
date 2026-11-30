@@ -204,7 +204,7 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
                         if readset["library_type"] == "RNASeq":
                             raw_reads_count_flag = rna_raw_reads_count_check(sample_name, raw_reads_count)
 
-                        raw_duplication_rate = run_v.get("qc", {}).get("duplication_rate")
+                        raw_duplication_rate = run_v.get("qc", {}).get("duplicate_rate")
                         raw_duplication_rate_flag = get_flag(raw_duplication_rate)
                         if readset["library_type"] != "RNASeq":
                             raw_duplication_rate_flag = dna_raw_duplication_rate_check(sample_name, raw_duplication_rate)
