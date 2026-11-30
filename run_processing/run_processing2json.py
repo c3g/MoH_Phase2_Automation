@@ -243,8 +243,10 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
                             raw_rrna_rate_flag = raw_rrna_rate_check(sample_name, raw_rrna_rate)
                         else:
                             raw_exonic_rate = "N/A"
+                            raw_exonic_rate_flag = get_flag(raw_exonic_rate)
                             raw_exonic_rate, raw_exonic_rate_flag = check_na(raw_exonic_rate, raw_exonic_rate_flag)
                             raw_rrna_rate = "N/A"
+                            raw_rrna_rate_flag = get_flag(raw_rrna_rate)
                             raw_rrna_rate, raw_rrna_rate_flag = check_na(raw_rrna_rate, raw_rrna_rate_flag)
 
                         inferred_sex = run_v.get("alignment", {}).get("inferred_sex") 
