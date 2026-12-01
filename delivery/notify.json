@@ -9,7 +9,7 @@
   "exclude": [],
   "min_path_depth": 2,
   "sendmail": "",
-  "smtp": {"host": "localhost", "port": 25},
+  "smtp": {"host": "smtp-relay.gmail.com", "port": 587, "starttls": true},
   "template": "notify_template_moh-q.txt",
   "project": "MoH-Q",
   "globus_link": "",
