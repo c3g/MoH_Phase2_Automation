@@ -143,7 +143,7 @@ else
     module load mugqic/globus-cli/3.24.0
     # Same Globus credentials as oncoanalyser_delivery.sh (service client), if present:
     # avoids the "session reauthentication" of a personal login.
-    GLOBUS_ENV_FILE="${GLOBUS_ENV_FILE:-$HOME/.config/globus_cli/Cardinal_to_c3g-data-reposMOH-Q.sh}"
+    GLOBUS_ENV_FILE="${GLOBUS_ENV_FILE:-$HOME/.config/globus_cli/c3g-data-reposMOH-Q.sh}"
     if [ -f "$GLOBUS_ENV_FILE" ]; then
         source "$GLOBUS_ENV_FILE"
         echo "Globus credentials: $GLOBUS_ENV_FILE"
