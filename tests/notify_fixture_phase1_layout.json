@@ -1,0 +1,15 @@
+{
+  "permissions": [
+    {"id":"r1","path":"/","principal_type":"identity","principal":"id-c3g-admin","permissions":"rw","expiration_date":null},
+    {"id":"r2","path":"/CM/","principal_type":"group","principal":"grp-cm-site","permissions":"r","expiration_date":null},
+    {"id":"r3","path":"/CM/MoHQ-CM-1/","principal_type":"identity","principal":"id-alice","permissions":"r","expiration_date":null},
+    {"id":"r4","path":"/CM/MoHQ-CM-15/","principal_type":"identity","principal":"id-erin","permissions":"r","expiration_date":null}
+  ],
+  "groups": {"grp-cm-site": ["id-bob"]},
+  "identities": {
+    "id-c3g-admin": {"id":"id-c3g-admin","email":"admin@c3g.ca","username":"admin@c3g.ca","name":"C3G Admin"},
+    "id-alice": {"id":"id-alice","email":"alice@chum.ca","username":"alice@chum.ca","name":"Alice A"},
+    "id-bob":   {"id":"id-bob","email":"bob@chum.ca","username":"bob@chum.ca","name":"Bob B"},
+    "id-erin":  {"id":"id-erin","email":"erin@chum.ca","username":"erin@chum.ca","name":"Erin E"}
+  }
+}

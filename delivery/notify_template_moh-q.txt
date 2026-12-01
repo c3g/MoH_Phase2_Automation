@@ -1,0 +1,39 @@
+Subject: Nouvelles données WGTS disponibles – projet {project} / New WGTS data available – {project} project
+
+(English follows)
+
+Bonjour,
+
+Ceci est une notification automatique : de nouvelles données WGTS sont maintenant disponibles pour les {n_cases} cas suivants du projet {project} :
+
+{cases}
+
+Les données sont accessibles via Globus à l'adresse suivante :
+{globus_link}
+
+Veuillez vous connecter à Globus avec l'identité suivante : {identity}
+
+Si vous ou un ou une collègue avez besoin d'un accès, veuillez remplir le formulaire de demande d'accès : {access_form}
+
+Pour plus d'information ou pour toute question, veuillez consulter le portail du projet à {portal} ou nous écrire à {contact}.
+
+------------------------------------------------------------
+
+Hello,
+
+This is an automated notification: new WGTS data are now available for the following {n_cases} cases of the {project} project:
+
+{cases}
+
+The data can be accessed via Globus at:
+{globus_link}
+
+Please log in to Globus using the following identity: {identity}
+
+If you or a colleague need access, please fill out the access request form: {access_form}
+
+For more information or any questions, please visit the project portal at {portal} or contact us at {contact}.
+
+--
+Équipe de bioinformatique {project} / {project} Bioinformatics Team
+Centre canadien de génomique computationnelle (C3G) / Canadian Centre for Computational Genomics (C3G)

@@ -1,0 +1,18 @@
+{
+  "permissions": [
+    {"id":"r1","path":"/","principal_type":"identity","principal":"id-c3g-admin","permissions":"rw","expiration_date":null},
+    {"id":"r2","path":"/MOH-Q/CHUM/MoHQ-CM-1/","principal_type":"identity","principal":"id-alice","permissions":"r","expiration_date":null},
+    {"id":"r3","path":"/MOH-Q/CHUM/","principal_type":"group","principal":"grp-chum","permissions":"r","expiration_date":null},
+    {"id":"r4","path":"/MOH-Q/CHUM/MoHQ-CM-1/","principal_type":"identity","principal":"id-expired","permissions":"r","expiration_date":"2020-01-01T00:00:00+00:00"},
+    {"id":"r5","path":"/MOH-Q/JGH/MoHQ-JG-1/","principal_type":"identity","principal":"id-dave","permissions":"r","expiration_date":null},
+    {"id":"r6","path":"/MOH-Q/CHUM/MoHQ-CM-1/","principal_type":"all_authenticated_users","principal":"","permissions":"r","expiration_date":null}
+  ],
+  "groups": {"grp-chum": ["id-alice", "id-bob", "id-carol"]},
+  "identities": {
+    "id-c3g-admin": {"id":"id-c3g-admin","email":"admin@c3g.ca","username":"admin@c3g.ca","name":"C3G Admin"},
+    "id-alice": {"id":"id-alice","email":"alice@chum.ca","username":"alice@chum.ca","name":"Alice A"},
+    "id-bob":   {"id":"id-bob","email":null,"username":"bob@umontreal.ca","name":"Bob B"},
+    "id-carol": {"id":"id-carol","email":null,"username":"carol","name":"Carol C"},
+    "id-dave":  {"id":"id-dave","email":"dave@jgh.ca","username":"dave@jgh.ca","name":"Dave D"}
+  }
+}
