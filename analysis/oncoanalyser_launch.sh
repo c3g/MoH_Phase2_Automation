@@ -9,7 +9,7 @@
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h [-r readset] [-s sample] [-g group] [-f force]"
+    echo "script usage: $THIS_SCRIPT -h -f [-r readset] [-s sample] [-g group]"
     echo "Usage:"
     echo " -h                               Display this help message."
     echo " -r <readset>                     Readset for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -g <group>."
@@ -21,7 +21,7 @@ usage() {
 
 force=false
 
-while getopts 'hr::s::g:' OPTION; do
+while getopts 'hr::s::g::f:' OPTION; do
     case "$OPTION" in
         r)
             readset="$OPTARG"
@@ -32,7 +32,8 @@ while getopts 'hr::s::g:' OPTION; do
         g)
             group="$OPTARG"
             ;;
-        f)  force=true
+        f)  
+            force=true
             ;;
         h)
             usage
