@@ -1,8 +1,6 @@
 #/bin/bash
 
-### WORK IN PROGRESS ###
-
-# Script will orchestrate sample sheet construction (separate python script)
+# Script orchestrates sample sheet construction (separate python script)
 # and oncoanalyser submit script generation, followed by oncoanalyser launch.
 # After launch, operation is added to DB as running to prevent concurrent launches.
 # triggered via jenkins when new data has finished transferring to MoH bucket
@@ -11,14 +9,17 @@
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h [-r readset] [-s sample] [-g group]"
+    echo "script usage: $THIS_SCRIPT -h [-r readset] [-s sample] [-g group] [-f force]"
     echo "Usage:"
     echo " -h                               Display this help message."
     echo " -r <readset>                     Readset for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -g <group>."
     echo " -s <sample>                      Sample for which to construct sample sheet and launch analysis. To be used instead of -r <readset> or -g <group>."
-    echo " -g <group>                      Sample group for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -r <readset>."
+    echo " -g <group>                       Sample group for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -r <readset>."
+    echo " -f                               Force restart for already completed group."
     exit 1                      
 }
+
+force=false
 
 while getopts 'hr::s::g:' OPTION; do
     case "$OPTION" in
@@ -30,6 +31,8 @@ while getopts 'hr::s::g:' OPTION; do
             ;;
         g)
             group="$OPTARG"
+            ;;
+        f)  force=true
             ;;
         h)
             usage
@@ -84,6 +87,13 @@ for GROUP in $group; do
     ret=$(~/MoH_Phase2_Automation/analysis/check_operations.py -g ${GROUP} 2>&1 || true)
     if [[ "$ret" == *\"decision\":\ \"GO\"* ]]; then 
         echo "Oncoanalyser not yet launched for all readsets of group ${GROUP}."
+    elif [[ "$ret" == *\"decision\":\ \"SKIP\"* ]]; then
+        echo "Oncoanalyser already completed for all readsets of group ${GROUP}."
+        if [ "$force" = true ]; then
+            echo "Proceeding anyway because force flag set."
+        else
+            break
+        fi
     else
         echo "$ret"
         echo "Not ready to launch oncoanalyser for group ${GROUP}."
