@@ -21,7 +21,7 @@ usage() {
 
 force=false
 
-while getopts 'hr::s::g::f:' OPTION; do
+while getopts 'hfr::s::g:' OPTION; do
     case "$OPTION" in
         r)
             readset="$OPTARG"
