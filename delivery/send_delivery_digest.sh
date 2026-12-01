@@ -30,7 +30,7 @@
 # The job fails (exit 1) when sending failed or Globus asks to re-authenticate.
 #
 # Settings (sender, collection, template, ...) are read from $NOTIFY_CONFIG,
-# default ~/.config/moh_delivery/notify.json (see notify.example.json).
+# default: delivery/notify.json, next to this script (in the repo).
 #
 # The queue location can be changed for a test, e.g.:
 #   NOTIFY_QUEUE=/project/60007/MOH2_DEV/PM/notif_queue/queue.tsv bash send_delivery_digest.sh
@@ -54,7 +54,7 @@ usage() {
 # globus_delivery_notify.py is looked for in the same folder as this script
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 NOTIFY_QUEUE="${NOTIFY_QUEUE:-$HOME/moh_delivery_notify/queue.tsv}"   # same path as in oncoanalyser_delivery.sh
-NOTIFY_CONFIG="${NOTIFY_CONFIG:-$HOME/.config/moh_delivery/notify.json}"
+NOTIFY_CONFIG="${NOTIFY_CONFIG:-$SCRIPT_DIR/notify.json}"
 NOTIFY_DIR=$(dirname "$NOTIFY_QUEUE")
 ARCHIVE_DIR="$NOTIFY_DIR/archive"
 TIMESTAMP=$(date +%FT%H.%M.%S)
@@ -75,7 +75,7 @@ while getopts 'hst:f:x:' OPTION; do
 done
 
 if [ ! -s "$NOTIFY_CONFIG" ]; then
-    echo "ERROR: config $NOTIFY_CONFIG not found (copy and edit delivery/notify.example.json)."
+    echo "ERROR: config $NOTIFY_CONFIG not found (see delivery/notify.json in the repo)."
     exit 1
 fi
 
