@@ -115,29 +115,18 @@ echo -e "Waiting on 'globus transfer' task '$task_id'.\nTo monitor the transfer 
 
 echo "$task_id" > "$run_dir/tmp/${group}_${TIMESTAMP}_globus_task_id"
 
-# retry to get status for 30 mins
-fails=0
-until status=$(globus task show "$task_id" --jmespath status --format=UNIX 2>/dev/null) \
-      && [[ "$status" =~ ^(SUCCEEDED|FAILED)$ ]]; do
-    if [ -z "$status" ]; then
-        fails=$((fails + 1))
-        [ "$fails" -ge 30 ] && { echo "ERROR: cannot get status of task $task_id for 30 min"; exit 1; }
-    else
-        fails=0
-    fi
-    sleep 60
-done
-
-if [ "$status" != "SUCCEEDED" ]; then
-    echo "$task_id failed! ($status)"
+# wait for the Globus task to end, poll every 60 seconds
+if ! globus task wait "$task_id" --polling-interval 60 -H; then
+    echo "ERROR: Globus task $task_id did not succeed."
     exit 1
 fi
 
-#list all transferred files (retry: the copy is already done, don't lose the list)
+#list all transferred files
 for attempt in 1 2 3; do
     globus task show --successful-transfers "$task_id" -F json > "$TRANSFERRED_JSON" && break
     sleep 10
 done
+
 [ -s "$TRANSFERRED_JSON" ] || { echo "ERROR: no transferred files list for task $task_id"; exit 1; }
 
 module unload mugqic/globus-cli/3.24.0
