@@ -110,18 +110,18 @@ if [ $? -eq 0  ]; then
     pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest transfer --input-json $TRANSFER_JSON
    
     # add ping to jenkins for finished transfer
-#    jq -r '
-#      .readset[]? |
-#      .readset_name as $readset_name |
-#      "\($readset_name)"
-#    ' "$TRANSFER_JSON" | while read -r readset_name; do
-#    curl -v \
-#         -H "Content-Type: application/json" \
-#         -X POST \
-#         -d '{"readset_name": "'"$readset_name"'"}' \
-#         $(cat ~/.config/jenkins/webhook_url.txt)
-#    sleep 20
-#    done
+    jq -r '
+      .readset[]? |
+      .readset_name as $readset_name |
+      "\($readset_name)"
+    ' "$TRANSFER_JSON" | while read -r readset_name; do
+    curl -v \
+         -H "Content-Type: application/json" \
+         -X POST \
+         -d '{"readset_name": "'"$readset_name"'"}' \
+         $(cat ~/.config/jenkins/webhook_url.txt)
+    sleep 20
+    done
 else
     echo "$task_id failed!"
 fi
