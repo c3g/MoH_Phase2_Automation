@@ -95,7 +95,7 @@ def parse_samplesheet(df, sample_name):
     alias = sample_df["Sample"].values[0]
     ffpe = True if sample_df["FFPE"].values[0] == "F" else False
     if tumor == True:
-        index = sample_df["Index"].values[0] if sample_df["Index"].values[0] >=1 else 0
+        index = sample_df["Index"].values[0] if pd.to_numeric(sample_df["Index"]).values[0] >=1 else 0
         group = f"{specimen}-T{index}"
     else:
         indexes = df.loc[df['Case'] == specimen]['Index'].fillna("0").drop_duplicates().values
