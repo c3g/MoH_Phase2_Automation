@@ -136,7 +136,7 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
     scopes = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
     sheet_id = "1yqWQQp3Qqs_9HpfKc6-fIzwPu6uRiZZahWUo4mbrHRU"
     range_name = 'Samples'
-    creds = Credentials.from_authorized_user_file("$HOME/.config/google_api/token.json", SCOPES)
+    creds = Credentials.from_authorized_user_file("$HOME/.config/google_api/token.json", scopes)
     service = build("sheets", "v4", credentials=creds)
     sheet = service.spreadsheets()
     result = (
