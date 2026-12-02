@@ -11,6 +11,12 @@ from datetime import datetime
 import pandas as pd
 import sys
 
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+
 logging.basicConfig(format='%(levelname)s: %(asctime)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -116,8 +122,6 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
             "project_ext_id": None,
             "project_ext_src": None,
             "project_name": "MOH-Q",
-            "project_year": f"{datetime.strptime(fms_json['run_start_date'], '%Y-%m-%d').year}",
-            "project_phase": "2",
             "run_ext_id": fms_json["run_obj_id"],
             "run_ext_src": "FREEZEMAN",
             "run_name": input_run_folder.split("/")[-1],
@@ -126,10 +130,23 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
             "specimen": []
             }
 
+    # TEMP Find a better way to parse project year from somewhere
+    project_year = "Y1"
+
+    scopes = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
     sheet_id = "1yqWQQp3Qqs_9HpfKc6-fIzwPu6uRiZZahWUo4mbrHRU"
-    gid = "473627083"
-    url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}"
-    df = pd.read_csv(url)
+    range_name = 'Samples'
+    creds = Credentials.from_authorized_user_file("$HOME/.config/google_api/token.json", SCOPES)
+    service = build("sheets", "v4", credentials=creds)
+    sheet = service.spreadsheets()
+    result = (
+        sheet.values()
+        .get(spreadsheetId=sheet_id, range=range_name)
+        .execute()
+        )
+
+    values = result.get("values", None)
+    df = pd.DataFrame(values[1:], columns=values[0])
 
     for _, lane_json in lanes_json.items():
         for readset_key, readset in lane_json["readsets"].items():
@@ -344,6 +361,8 @@ def jsonify_run_processing(input_run_folder, fms_json, lanes_json, output, lanes
                         "readset_quality_offset": "33",
                         "readset_state": "ON_HOLD",
                         "readset_preservation": "FFPE" if ffpe else None,
+                        "readset_project_year": project_year,
+                        "readset_project_phase": "2",
                         "file": file_json,
                         "metric": metric_json
                         }
