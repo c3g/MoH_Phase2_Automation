@@ -111,8 +111,9 @@ if ! "$SCRIPTS"/report/djerba_report.sh -d "$run_dir" -g "$group"; then
 fi
 
 # 5. DELIVERY
-# "$SCRIPTS"/delivery/oncoanalyser_delivery.sh -i "$run_dir" -g "$group"
-# echo "$group delivered."
+delivery_log="$run_dir/tmp/${group}_c3g-data-repos_$(date +%FT%H.%M.%S)_delivery.log"
+nohup "$SCRIPTS"/delivery/oncoanalyser_delivery.sh -i "$run_dir" -g "$group" > "$delivery_log" 2>&1 &
+echo "Delivery started. See log file $delivery_log"
 
 # 6. RELAUNCH if the group has readsets this run did not use
 "$SCRIPTS"/analysis/oncoanalyser_launch.sh -g "$group"
