@@ -22,7 +22,7 @@ Proposal, not yet in production. Nothing is sent unless `send_delivery_digest.sh
 | `delivery/send_delivery_digest.sh` | NEW: daily digest from the queue (dry run by default) |
 | `delivery/globus_delivery_notify.py` | recipients from Globus access rules + e-mails; NEW `collection_root` setting |
 | `delivery/notify_template_moh-q.txt` | NEW: e-mail text (French first, then English), with placeholders |
-| `delivery/notify.example.json` | config example: copy to `~/.config/moh_delivery/notify.json` |
+| `delivery/notify.json` | the config, read by default by `send_delivery_digest.sh` (`NOTIFY_CONFIG` to use another one) |
 | `tests/notify_fixture.json` | offline test data |
 | `tests/notify_fixture_phase1_layout.json` | NEW: offline test data shaped like the Phase 1 collection (`/CM/MoHQ-CM-1/`) |
 
@@ -33,10 +33,14 @@ that makes the deliveries (the queue is in its home), executing:
 
     bash /path/to/MoH_Phase2_Automation/delivery/send_delivery_digest.sh -s
 
-Needs, for that account: `~/.config/moh_delivery/notify.json` (copy of `notify.example.json`,
-or set `NOTIFY_CONFIG`), and Globus credentials allowed to list the collection's permissions
-and read the Globus groups used in them. The digest sources the same credentials file as the
-delivery (`~/.config/globus_cli/Cardinal_to_c3g-data-reposMOH-Q.sh`, or `GLOBUS_ENV_FILE`).
+Needs, for that account: the config `delivery/notify.json` (in the repo, or `NOTIFY_CONFIG`),
+and Globus credentials allowed to list the collection's permissions
+and read the Globus groups used in them. The digest sources the credentials of the service
+client that is Access Manager of MOHQ (0c239687): `~/.config/globus_cli/c3g-data-reposMOH-Q.sh`
+(set up by Paul), or `GLOBUS_ENV_FILE`. The delivery's own client is not allowed on MOHQ
+(high-assurance collection).
+Every run prints the emails in its output (Jenkins log) and keeps a copy of each one in
+`archive/emails_<date>_<mode>/<recipient>.txt`, next to `report_<date>_<mode>.json`.
 Exit code 1 (job failed) when sending failed or Globus asks to re-authenticate.
 Empty queue: nothing sent, exit 0.
 
@@ -83,7 +87,7 @@ For another project: copy the template and/or the config, change the values. No 
 `localhost:25`. Set `"sendmail": ""` in the config to send through it (tested: e-mails sent
 from the `mohq@` alias arrive at McGill and C3G addresses).
 
-## Google Workspace SMTP relay (verified sender)
+## Google Workspace SMTP relay (verified sender) -- in use, tested 2026-11-30
 
 Sent through Cardinal's local server, the mails arrive but show as "unverified" (not signed
 for computationalgenomics.ca). With the Google Workspace SMTP relay, Google signs them (DKIM)
@@ -111,11 +115,10 @@ to run. For the daily job, the account it runs with must stay authenticated.
 
 - The delivery writes to the bucket (`DEST_EP` `973962f0...`, only C3G rules on `/`). Users
   read it through the guest collection `0c239687...` (same folders, per-cohort rules): that is
-  the `collection_id` to use, with an empty `collection_root`. Can the delivery's Globus
-  client list the permissions of `0c239687` and read the groups? To test.
+  the `collection_id` to use, with an empty `collection_root`. Permissions: read with the
+  client in `c3g-data-reposMOH-Q.sh` (Access Manager, tested OK). Groups: to check.
 - `min_path_depth`: should an institution-wide group rule (e.g. `/CM/`) be notified?
 - Daily run: Jenkins (decided with Mareike and Paul), to set up.
 - Same account for delivery and digest (the queue is in the home), or a shared `NOTIFY_QUEUE`.
-- Sender, reply-to and contact: `moh-q@computationalgenomics.ca` (Google Workspace, François is
-  admin). Works from Cardinal; McGill delays the mails a few minutes. Optional: Google Workspace
-  SMTP relay or SPF for Cardinal, for better delivery to other institutions.
+- Sender, reply-to and contact: `moh-q@computationalgenomics.ca`, sent through the Google
+  Workspace SMTP relay (set up by François, Cardinal's IP 198.168.189.7 allowed). Tested OK.

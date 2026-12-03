@@ -141,8 +141,9 @@ else
     type module >/dev/null 2>&1 || source /etc/profile
     module use /cvmfs/soft.mugqic/CentOS6/modulefiles
     module load mugqic/globus-cli/3.24.0
-    # Same Globus credentials as oncoanalyser_delivery.sh (service client), if present:
-    # avoids the "session reauthentication" of a personal login.
+    # Globus service client that is Access Manager of the users' collection (MOHQ, 0c239687),
+    # so it can list its permissions (set up by Paul). Avoids the "session reauthentication"
+    # of a personal login.
     GLOBUS_ENV_FILE="${GLOBUS_ENV_FILE:-$HOME/.config/globus_cli/c3g-data-reposMOH-Q.sh}"
     if [ -f "$GLOBUS_ENV_FILE" ]; then
         source "$GLOBUS_ENV_FILE"
@@ -151,12 +152,17 @@ else
 fi
 
 report="$ARCHIVE_DIR/report_${TIMESTAMP}_${mode}.json"
-if python3 "$SCRIPT_DIR"/globus_delivery_notify.py --config "$NOTIFY_CONFIG" "${path_args[@]}" "${mode_args[@]}" --report "$report"; then
+# A copy of every email (one text file per recipient) is kept next to the report,
+# and the emails are also printed in the output (Jenkins log), in every mode.
+emails_dir="$ARCHIVE_DIR/emails_${TIMESTAMP}_${mode}"
+if python3 "$SCRIPT_DIR"/globus_delivery_notify.py --config "$NOTIFY_CONFIG" "${path_args[@]}" "${mode_args[@]}" \
+        --show --save-dir "$emails_dir" --report "$report"; then
     status=ok
 else
     status=failed
 fi
 echo "Report: $report"
+echo "Emails: $emails_dir"
 
 # ---------------------------------------------------------------------------
 # 3. Archive the batch

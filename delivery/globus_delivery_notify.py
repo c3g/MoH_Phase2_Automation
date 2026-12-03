@@ -431,6 +431,8 @@ def main():
     parser.add_argument("-n", "--dry-run", action="store_true", help="Resolve recipients and print the emails; send nothing.")
     parser.add_argument("--report", help="Write a JSON report of recipients and send status.")
     parser.add_argument("--fixture", help="JSON fixture replacing the globus CLI (testing).")
+    parser.add_argument("--show", action="store_true", help="Also print each email when sending (the dry run always prints them).")
+    parser.add_argument("--save-dir", help="Save a copy of each email (text) in this folder, one file per recipient.")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
     if args.verbose:
@@ -468,18 +470,24 @@ def main():
     if not recipients:
         logger.warning("no recipient found for %s; nobody notified.", ", ".join(paths))
 
+    if args.save_dir:
+        os.makedirs(args.save_dir, exist_ok=True)
+
     failures = 0
     for email, rec in recipients.items():
         msg = build_message(rec, cfg, collection)
+        readable = "\n".join("{}: {}".format(h, msg[h]) for h in ("Subject", "From", "Reply-To", "To", "Cc") if msg[h])
+        readable += "\n\n" + msg.get_content()
+        if args.save_dir:
+            fname = "".join(ch if ch.isalnum() or ch in "@.-_" else "_" for ch in rec["email"]) + ".txt"
+            with open(os.path.join(args.save_dir, fname), "w", encoding="utf-8") as fh:
+                fh.write(readable)
         entry = {"email": rec["email"], "name": rec["identity"].get("name"), "username": rec["identity"].get("username"),
                  "cases": [c["path"] for c in rec["cases"]], "status": None}
-        if args.dry_run:
+        if args.dry_run or args.show:
             print("=" * 78)
-            for h in ("Subject", "From", "Reply-To", "To", "Cc"):   # readable, not MIME-encoded
-                if msg[h]:
-                    print("{}: {}".format(h, msg[h]))
-            print()
-            print(msg.get_content())
+            print(readable)
+        if args.dry_run:
             entry["status"] = "dry-run"
         else:
             try:
