@@ -16,6 +16,6 @@
   "access_form": "https://forms.gle/AB1Mqm7ox9faQUKq7",
   "portal": "computationalgenomics.ca/mohq",
   "contact": "moh-q@computationalgenomics.ca",
-  "case_list": "csv",
+  "case_list": "lines",
   "subject_prefix": ""
 }
