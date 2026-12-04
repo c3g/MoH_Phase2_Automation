@@ -4,24 +4,14 @@ Email users when new MoH-Q results have been delivered on the Globus guest colle
 
 Recipients are derived from the collection's access rules (ACLs): every identity
 that can read a delivered path -- directly, or through a Globus group -- receives
-ONE email listing the case(s) delivered under the paths it has access to.
+one email listing the case(s) delivered under the paths it has access to.
 
-Delivered paths are expected to follow the bucket layout
-    /MOH-Q/<institution>/<cohort>/<specimen>/<group>/results
-but any path works; only the case description in the email is affected.
-
-Requirements
-  * `globus` CLI on PATH, logged in with an identity that can list the
-    collection's permissions (administrator or access_manager role on the
-    guest collection) and read Globus groups used in those permissions.
-  * A mail transport: /usr/sbin/sendmail, or an SMTP relay (see config).
-
-Config (JSON, default ~/.config/moh_delivery/notify.json), all keys optional:
+Config (JSON, default ~/moh_delivery_notify/notify.json), all keys optional:
   {
-    "collection_id":   "0c239687-345e-420e-9d1d-f0002604658f",
+    "collection_id":   "<uuid>",
     "collection_name": "C3G data repos",
-    "from":            "MoH-Q Bioinformatics <moh-q@computationalgenomics.ca>",
-    "reply_to":        "moh-q@computationalgenomics.ca",
+    "from":            "MoH-Q Bioinformatics <email>",
+    "reply_to":        "<email>",
     "cc":              [],
     "bcc":             [],
     "exclude":         ["service-account@example.org"],
@@ -31,9 +21,9 @@ Config (JSON, default ~/.config/moh_delivery/notify.json), all keys optional:
     "template":        "notify_template_moh-q.txt",
     "project":         "MoH-Q",
     "globus_link":     "",                       # "" = root of the collection
-    "access_form":     "https://forms.gle/...",
+    "access_form":     "<access_form>",
     "portal":          "computationalgenomics.ca/mohq",
-    "contact":         "moh-q@computationalgenomics.ca",
+    "contact":         "<email>",
     "case_list":       "csv",                    # or "lines"
     "subject_prefix":  ""                        # e.g. "[TEST]"
   }
@@ -63,41 +53,10 @@ from urllib.parse import quote
 logging.basicConfig(format='%(levelname)s: %(asctime)s - %(message)s', level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-DEFAULT_CONFIG_FILE = os.path.expanduser("~/.config/moh_delivery/notify.json")
+DEFAULT_CONFIG_FILE = os.path.expanduser("~/moh_delivery_notify/notify.json")
 # Globus username domains that are identifiers, not e-mail boxes
 NOT_MAILBOX_DOMAINS = {"globusid.org", "orcid.org", "clients.auth.globus.org"}
-DEFAULTS = {
-    "collection_id": "0c239687-345e-420e-9d1d-f0002604658f",   # users' guest collection on the bucket (DEST_EP 973962f0 = same folders)
-    "collection_name": "C3G data repos",
-    "from": "MoH-Q Bioinformatics <noreply@computationalgenomics.ca>",
-    "reply_to": None,
-    "cc": [],
-    "bcc": [],
-    "exclude": [],
-    "min_path_depth": 2,
-    # Where the guest collection (the one users download from) starts, in the
-    # delivery's paths. Ex: "/MOH-Q" when the delivery writes /MOH-Q/CM/MoHQ-CM-1/...
-    # but the access rules are written /CM/MoHQ-CM-1/ (Phase 1 collection layout).
-    # "" = the paths are the same on both sides.
-    "collection_root": "",
-    "sendmail": "/usr/sbin/sendmail",
-    "smtp": {"host": "localhost", "port": 25},
-    # Text put before the template's subject, e.g. "[TEST]". Empty in production.
-    "subject_prefix": "",
-    # Email text: a file whose first line is "Subject: ..." followed by a blank line
-    # and the body. Relative paths are looked up next to this script.
-    # Placeholders: {project} {n_cases} {cases} {globus_link} {identity}
-    #               {access_form} {portal} {contact} {name}
-    "template": "notify_template_moh-q.txt",
-    "project": "MoH-Q",
-    # Link given to users; empty = the root of the collection on the Globus web app.
-    "globus_link": "",
-    "access_form": "https://forms.gle/AB1Mqm7ox9faQUKq7",
-    "portal": "computationalgenomics.ca/mohq",
-    "contact": "moh-q@computationalgenomics.ca",
-    # How {cases} is written: "csv" (one line, comma-separated) or "lines" (one per line).
-    "case_list": "csv",
-}
+
 GLOBUS_FILE_MANAGER = "https://app.globus.org/file-manager"
 
 
@@ -407,11 +366,9 @@ def send_message(msg, cfg, bcc):
 
 # --------------------------------------------------------------------------- #
 def load_config(path):
-    cfg = json.loads(json.dumps(DEFAULTS))
     if path and os.path.exists(path):
         with open(path) as fh:
-            user = json.load(fh)
-        cfg.update({k: v for k, v in user.items() if v is not None})
+            cfg = json.load(fh)
         logger.info("config: %s", path)
     elif path and path != DEFAULT_CONFIG_FILE:
         raise FileNotFoundError(path)
