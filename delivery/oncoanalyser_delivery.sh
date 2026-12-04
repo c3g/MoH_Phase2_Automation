@@ -10,22 +10,26 @@ umask 007
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>]"
+    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>] [-n]"
     echo "Usage:"
     echo " -h                  Display this help message."
     echo " -i <run_dir>        Run folder of the analysis (holds results)."
     echo " -g <group>          Group to deliver."
     echo " -d <destination>    Destination of the delivery (Default: c3g-data-repos)."
+    echo " -n                  Do not add this delivery to the e-mail notification queue."
     exit 1
 }
 
 destination="c3g-data-repos"
+notify=true
+NOTIFY_QUEUE="${NOTIFY_QUEUE:-$HOME/moh_delivery_notify/queue.tsv}"
 
-while getopts 'hi:g:d:' OPTION; do
+while getopts 'hi:g:d:n' OPTION; do
     case "$OPTION" in
         i) run_dir="$OPTARG" ;;
         g) group="$OPTARG" ;;
         d) destination="$OPTARG" ;;
+        n) notify=false ;;
         *) usage ;;
     esac
 done
@@ -148,3 +152,15 @@ timestamp_end=$(date "+%Y-%m-%dT%H.%M.%S")
 echo "Ingesting delivery $DELIVERY_JSON..."
 
 pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest delivery --input-json "$DELIVERY_JSON" --no-delete
+
+# Add group to queue for email notifications. Sent once daily via Jenkins.
+if [ "$notify" = true ]; then
+    mkdir -p "$(dirname "$NOTIFY_QUEUE")"
+    if ( flock -w 60 9 || exit 1
+         printf '%s\t%s\t%s\n' "$(date '+%F %T')" "$group" "/$DEST_PATH" >> "$NOTIFY_QUEUE"
+       ) 9>"$NOTIFY_QUEUE.lock"; then
+        echo "Delivery of $group added to the notification queue ($NOTIFY_QUEUE)."
+    else
+        echo "WARNING: could not add $group to the notification queue; the delivery itself succeeded."
+    fi
+fi
