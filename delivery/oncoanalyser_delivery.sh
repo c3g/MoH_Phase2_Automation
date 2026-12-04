@@ -10,28 +10,26 @@ umask 007
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>] [-N]"
+    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>] [-n]"
     echo "Usage:"
     echo " -h                  Display this help message."
     echo " -i <run_dir>        Run folder of the analysis (holds results)."
     echo " -g <group>          Group to deliver."
     echo " -d <destination>    Destination of the delivery (Default: c3g-data-repos)."
-    echo " -N                  Do not add this delivery to the e-mail notification queue."
+    echo " -n                  Do not add this delivery to the e-mail notification queue."
     exit 1
 }
 
 destination="c3g-data-repos"
 notify=true
-# E-mail notification queue: one line per delivered group, read once a day by
-# delivery/send_delivery_digest.sh (same default path in both scripts).
 NOTIFY_QUEUE="${NOTIFY_QUEUE:-$HOME/moh_delivery_notify/queue.tsv}"
 
-while getopts 'hi:g:d:N' OPTION; do
+while getopts 'hi:g:d:n' OPTION; do
     case "$OPTION" in
         i) run_dir="$OPTARG" ;;
         g) group="$OPTARG" ;;
         d) destination="$OPTARG" ;;
-        N) notify=false ;;
+        n) notify=false ;;
         *) usage ;;
     esac
 done
@@ -155,12 +153,7 @@ echo "Ingesting delivery $DELIVERY_JSON..."
 
 pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest delivery --input-json "$DELIVERY_JSON" --no-delete
 
-# E-mail notification: nothing is sent here. The delivered path is only added to the
-# notification queue; send_delivery_digest.sh, run once a day, sends ONE e-mail per user
-# listing the cases delivered to them since the last run.
-# Queue line: <date time> TAB <group> TAB </path/on/the/destination/collection>
-# flock: two deliveries, or a delivery and the daily job, never write the queue at once.
-# Not fatal: the delivery and its ingestion are done at this point.
+# Add group to queue for email notifications. Sent once daily via Jenkins.
 if [ "$notify" = true ]; then
     mkdir -p "$(dirname "$NOTIFY_QUEUE")"
     if ( flock -w 60 9 || exit 1
