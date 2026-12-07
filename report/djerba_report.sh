@@ -9,7 +9,8 @@ SCRIPTS=~/MoH_Phase2_Automation/report
 DJERBA_MODULES="mugqic/hmf_djerba/0.0.5 mugqic/wkhtmltopdf/0.12.6"
 SUPPORT=/project/60007/analyste_dev/software/djerba/supporting_files
 APPENDIX=/project/60007/MOH_PHASE2/oncoanalyser_prod/djerba/appendix
-PCGR_MODULE=mugqic/pcgr/2.3.1   # vcf2maf and VEP 115
+PCGR_MODULE=mugqic/pcgr/2.3.1   # vcf2maf and VEP
+VEP_VERSION=115
 REF_FASTA=/cvmfs/ref.mugqic/genomes/oncoanalyser/GRCh38_masked_exclusions_alts_hlas.fasta
 PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q"
 
@@ -123,7 +124,7 @@ zcat "$vcf" > "$TMPDIR/$tumor_dna.vcf" || fail "zcat of $vcf failed"
 ( module load $PCGR_MODULE && vcf2maf.pl --input-vcf "$TMPDIR/$tumor_dna.vcf" --output-maf "$TMPDIR/vcf2maf.maf" \
     --tumor-id "$tumor_dna" --normal-id "$normal_dna" --vcf-tumor-id "$tumor_dna" --vcf-normal-id "$normal_dna" \
     --ref-fasta "$REF_FASTA" --ncbi-build GRCh38 --tmp-dir "$TMPDIR" \
-    --vep-path "$(dirname "$(command -v vep)")" --vep-data "$PCGR_VEP_CACHE" --cache-version 115 ) \
+    --vep-path "$(dirname "$(command -v vep)")" --vep-data "$PCGR_VEP_CACHE" --cache-version "$VEP_VERSION" ) \
     > "$out/work/maf.log" 2>&1 || fail "vcf2maf failed, see $out/work/maf.log"
 # as djerba.clean_maf in GenPipes; TODO keep Targeted_Region with vcf2maf > 1.6.22
 awk -F'\t' '/^#/ {print; next} !h {for (i = 1; i <= NF; i++) c[$i] = i; h = 1; print; next}
@@ -146,13 +147,32 @@ fi
 
 # 6. INI
 ini=$out/$group.djerba.ini
-if ! APPENDIX=$APPENDIX ISOFOX=$isofox_csv "$SCRIPTS"/djerba_ini.sh -t "$tumor_dna" -n "$normal_dna" -c "${oncotree:-}" -p "$primary_cancer" \
+if ! APPENDIX=$out/work/appendix ISOFOX=$isofox_csv "$SCRIPTS"/djerba_ini.sh -t "$tumor_dna" -n "$normal_dna" -c "${oncotree:-}" -p "$primary_cancer" \
         "$results" "$maf.gz" > "$ini" 2> "$out/warnings.txt"; then
     cat "$out/warnings.txt"
     fail "INI not written"
 fi
 
-# 7. report
+# 7. appendix copy with the versions of this run
+versions=$run_dir/results/pipeline_info/nf_core_oncoanalyser_software_mqc_versions.yml
+description=$out/work/appendix/resources/WGS.oncoanalyser.description.html
+run_version() {
+    cat "$versions" 2>/dev/null | awk -v k="$1:" '$1 == k {v = $2} END {gsub(/^v|[\047"]/, "", v); print (v == "" || v == "null") ? "not recorded" : v}'
+}
+isofox=""
+grep -q '^\[hmf.fusion\]' "$ini" && isofox=", Isofox $(run_version isofox)"
+cp -rL --no-preserve=mode "$APPENDIX" "$out/work/appendix" || fail "copy of $APPENDIX failed"
+cat > "$description" <<EOF || fail "$description not written"
+<p>Tumour and matched normal, processed with the <a href="https://nf-co.re/oncoanalyser">nf-core/oncoanalyser</a> pipeline.</p>
+<p>Pipeline version $(run_version nf-core/oncoanalyser), reference genome V38 (GRCh38), experiment type WHOLE_GENOME.
+Tool versions recorded in the run output: AMBER $(run_version amber), COBALT $(run_version cobalt), PURPLE $(run_version purple),
+LINX $(run_version linx), SAGE $(run_version sage), PAVE $(run_version pave), CHORD $(run_version chord)$isofox.
+Variants were annotated for this report with VEP $VEP_VERSION and vcf2maf ($PCGR_MODULE),
+and reported with hmf_djerba $(basename "${DJERBA_MODULES%% *}").</p>
+EOF
+grep -q "not recorded" "$description" && echo "WARNING: tool versions missing in $versions" >> "$out/warnings.txt"
+
+# 8. report
 start_time=$(date +%FT%H.%M.%S) 
 echo "Djerba report for $group (tumor $tumor_dna, normal $normal_dna, oncotree ${oncotree:-none})"
 (cd "$out" && djerba.py report -i "$ini" -o "$out" -w "$out/work" -p --no-archive) > "$out/djerba.log" 2>&1
@@ -168,7 +188,7 @@ end_time=$(date +%FT%H.%M.%S)
 status=OK
 echo "Report: $(ls "$out"/*.pdf)"
 
-# 8. ingest to DB
+# 9. ingest to DB
 module purge && source ~/project_tracking_cli/.venv/bin/activate
 python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${group}.djerba.json \
     --start "$start_time" --stop "$end_time" \
