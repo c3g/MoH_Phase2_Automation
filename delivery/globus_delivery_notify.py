@@ -283,20 +283,13 @@ class _KeepUnknown(dict):
         return "{" + key + "}"
 
 
-def find_template(name):
-    if os.path.isabs(name) or os.path.exists(name):
-        return name
-    here = os.path.join(os.path.dirname(os.path.realpath(__file__)), name)
-    return here if os.path.exists(here) else name
-
-
-def load_template(name):
+def load_template(template_path):
     """Return (subject, body) from a template file: 'Subject: ...', blank line, body."""
-    with open(find_template(name), encoding="utf-8") as fh:
+    with open(template_path, encoding="utf-8") as fh:
         text = fh.read()
     first, _, body = text.partition("\n")
     if not first.lower().startswith("subject:"):
-        raise ValueError("template {}: the first line must start with 'Subject:'".format(name))
+        raise ValueError("template {}: the first line must start with 'Subject:'".format(template_path))
     return first.split(":", 1)[1].strip(), body.lstrip("\n")
 
 
