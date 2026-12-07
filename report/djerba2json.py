@@ -115,7 +115,7 @@ def create(json_file, group, sample, readsets, start, stop, tumor_dna):
                     'job_status': "COMPLETED",
                     'file': [
                         {
-                            "file_name": "MoHQ-CS-235-2-DT.redux.bam",
+                            "file_name": f"{tumor_dna}_report.research.pdf",
                             "location_uri": f"cardinal://{djerba_report}",
                             "file_md5sum": md5sum(djerba_report),
                             "file_deliverable": True
