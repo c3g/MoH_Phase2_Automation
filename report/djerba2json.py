@@ -162,7 +162,7 @@ def jsonify_djerba(ini_file, json_file, run_dir, group, operation_cmd_line, star
     samplesheet_candidates = glob.glob(os.path.join(run_dir, "samplesheets", "*", f"{group}.samplesheet.csv"))
     samplesheet_main = max(samplesheet_candidates, key=os.path.getmtime)
     if not samplesheet_main:
-        raise FileNotFoundError(f"No main samplesheet found in folder {args.input}")
+        raise FileNotFoundError(f"No main samplesheet found in folder {run_dir}.")
     samples, tumor_dna = parse_samplesheet(samplesheet_main)
 
     for sample, value in samples.items():
