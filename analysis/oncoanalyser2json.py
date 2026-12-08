@@ -9,6 +9,7 @@ import json
 import os
 import logging
 import oncoanalyser_metrics_tracking
+import check_operations
 import subprocess
 
 logging.basicConfig(format='%(levelname)s: %(asctime)s - %(message)s', level=logging.INFO)
@@ -164,7 +165,12 @@ def md5_list(content_list):
     
     return hash_md5.hexdigest()
 
-### TO MODIFY FOR ONCOANALYSER ###
+def get_ffpe_status(readset_name):
+    result = check_operations.live(check_operations.PtCli().route("readsets", {"readset_name" : readset_name}))
+    ffpe = result[0]['preservation']    
+
+    return ffpe
+
 def create(json_file, group, sample, readsets, timestamp, role, tumor_dna):
     """
     Starts creating the json dump for the passed sample
@@ -197,6 +203,8 @@ def create(json_file, group, sample, readsets, timestamp, role, tumor_dna):
             sample_json['readset'].append(readset_json)
         else:
             readset_json = sample_json['readset'][readset_hash_position[0]]
+
+        ffpe = get_ffpe_status(readset)
        
        # call oncoanalyser_metrics_tracking.py if oncoanalyser is already running or has finished
         run_dir = os.path.dirname(json_file)
@@ -210,7 +218,8 @@ def create(json_file, group, sample, readsets, timestamp, role, tumor_dna):
                     readset=readset, 
                     sample_id=sample, 
                     role=role,
-                    tumor_dna=tumor_dna)
+                    tumor_dna=tumor_dna,
+                    ffpe=ffpe)
             readset_json['job'] = job_json
         else:
             job_json = {
