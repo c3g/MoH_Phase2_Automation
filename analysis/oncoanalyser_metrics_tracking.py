@@ -170,13 +170,19 @@ def parse_arguments():
         )
     return parser.parse_args()
 
-# for now: same rule as post run script
+def slurm_out(run_dir, group):
+    """Slurm .out of the latest launch (<group>.oncoanalyser_<timestamp>.out), or None."""
+    outs = sorted(glob.glob(os.path.join(run_dir, f"{group}.oncoanalyser_*.out")))
+    return outs[-1] if outs else None
+
+# same rule as post run script
 def run_status(run_dir, group, tumor_dna):
     """
     Run status, SAME RULE AS oncoanalyser_post_run.sh:
     COMPLETED = log says completed successfully AND the ORANGE pdf exists
-    FAILED    = log says completed with errors, or success without ORANGE
-    RUNNING   = no end line yet (running, killed or stuck)
+    FAILED    = log says completed with errors, or success without ORANGE,
+                or no end line but Slurm cancelled the head job (CANCELLED AT in the .out)
+    RUNNING   = no end line and no cancel line (still running or stuck)
     """
     log = os.path.join(run_dir, '.nextflow.log')
     if not os.path.exists(log):
@@ -196,6 +202,13 @@ def run_status(run_dir, group, tumor_dna):
         return "FAILED"
     if errors:
         return "FAILED"
+    # no end line: was the head job cancelled by slurm?
+    out = slurm_out(run_dir, group)
+    if out:
+        with open(out, encoding='utf-8', errors='replace') as f:
+            if any("CANCELLED AT" in line for line in f):
+                logger.warning(f"{os.path.basename(out)}: head job cancelled by Slurm: FAILED")
+                return "FAILED"
     return "RUNNING"
 
 def load_json_file(path):
@@ -345,7 +358,8 @@ def head_job(run_dir, group, tumor_dna):
     Head job oncoanalyser.<group> (same name as oncoanalyser2json.py).
     status = run_status() (same rule as oncoanalyser_post_run.sh)
     start  = first task that ran, over all launches (traces)
-    stop   = end of the latest launch (.nextflow/history)
+    stop   = end of the latest launch (.nextflow/history);
+             if history has no duration (head killed by Slurm): last write to the Slurm .out
     """
     job = {"job_name": f"oncoanalyser.{group}", "job_start": None, "job_stop": None,
            "job_status": run_status(run_dir, group, tumor_dna)}
@@ -369,6 +383,9 @@ def head_job(run_dir, group, tumor_dna):
     if last[1] != "-" and job["job_status"] != "RUNNING":   # no stop time while still running
         end = datetime.strptime(last[0][:19], DATE_FMT) + parse_duration(last[1])
         job["job_stop"] = end.strftime(DATE_FMT)
+    elif job["job_status"] != "RUNNING" and slurm_out(run_dir, group):
+        # killed by slurm: no duration in history , then use last write to the .out
+        job["job_stop"] = datetime.fromtimestamp(os.path.getmtime(slurm_out(run_dir, group))).strftime(DATE_FMT)
     return job
 
 def read_traces(results_dir):
