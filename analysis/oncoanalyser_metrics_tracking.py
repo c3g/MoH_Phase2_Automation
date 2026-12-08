@@ -165,9 +165,8 @@ def parse_arguments():
         )
     parser.add_argument(
         '--ffpe',
-        choices=["yes", "no"],
-        default=None,
-        help="FFPE status of this readset's sample. Not given = treated as not FFPE."
+        action='store_true',
+        help="Sample is FFPE. Not given = not FFPE."
         )
     return parser.parse_args()
 
@@ -252,8 +251,7 @@ def main():
     group = os.path.basename(os.path.normpath(args.input))
     results_dir = os.path.join(args.input, "results")
     jobs = jsonify_oncoanalyser_metrics(args.input, group, results_dir, args.json,
-                                        args.readset, args.sample, args.sample_type, args.tumor_sample,
-                                        ffpe={"yes": True, "no": False}.get(args.ffpe))   # not given FOR NOW: None
+                                        args.readset, args.sample, args.sample_type, args.tumor_sample,ffpe=args.ffpe)
     add_jobs(json_output, args.sample, [args.readset], jobs)
     json_output["operation_status"] = jobs[0]["job_status"]
     save_json_file(args.json, json_output)
