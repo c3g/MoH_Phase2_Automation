@@ -76,8 +76,15 @@ elif grep -q "Pipeline completed with errors" "$log"; then
   echo "  failed step: $failed_step"
   echo "  reason:      $reason"
 
+# CANCELLED: no closing line in NF log ,use the .out from slurm
+elif cancel_line=$(grep -m1 'CANCELLED AT' "$out"); then  status=FAILED
+  reason=$(echo "$cancel_line" | grep -oi 'due to [^*]*' || true)
+  [ -z "$reason" ] && reason="cancelled"
+  echo "CANCELLED: head job killed by Slurm"
+  echo "  reason:      $reason"
+
 else
-  echo "NOT ENDED: no WorkflowStats line in .nextflow.log (could be running, killed or stuck)."
+  echo "NOT ENDED: no closing line in .nextflow.log or $(basename "$out") (might be still running or stuck)."
   exit 1
 fi
 echo "$status"
