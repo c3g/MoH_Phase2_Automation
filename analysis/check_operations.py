@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 import urllib.parse
+import sys
 
 class PtCli:
     def __init__(self, project="MOH-Q", url_root="https://project-tracking.c3g-app.dev-sd4h.ca/"):
