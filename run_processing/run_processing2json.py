@@ -98,7 +98,7 @@ def parse_samplesheet(df, sample_name):
         index = sample_df["Index"].values[0] if pd.to_numeric(sample_df["Index"]).values[0] >=1 else 0
         group = f"{specimen}-T{index}"
     else:
-        indexes = df.loc[df['Case'] == specimen]['Index'].fillna("0").drop_duplicates().values
+        indexes = df.loc[df['Case'] == specimen]['Index'].replace("", "0").drop_duplicates().values        
         group = [f"{specimen}-T{index}" for index in indexes]
 
     return specimen, cohort, case_type, oncotree_code, cancer_type, tumor, alias, ffpe, group
