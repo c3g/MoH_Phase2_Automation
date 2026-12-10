@@ -167,24 +167,26 @@ if ! APPENDIX=$out/work/appendix ISOFOX=$isofox_csv "$SCRIPTS"/djerba_ini.sh -t 
     fail "INI not written"
 fi
 
-# 7. appendix copy with the versions of this run
+# 7. appendix copy; its versions paragraph reads the versions of this run from resources/versions.json
 versions=$run_dir/results/pipeline_info/nf_core_oncoanalyser_software_mqc_versions.yml
-description=$out/work/appendix/resources/WGS.oncoanalyser.description.html
 run_version() {
-    cat "$versions" 2>/dev/null | awk -v k="$1:" '$1 == k {v = $2} END {gsub(/^v|[\047"]/, "", v); print (v == "" || v == "null") ? "not recorded" : v}'
+    cat "$versions" 2>/dev/null | awk -v k="$1:" '$1 == k {v = $2} END {gsub(/^v|[\047"]/, "", v); print (v == "null") ? "" : v}'
 }
-isofox=""
-grep -q '^\[hmf.fusion\]' "$ini" && isofox=", Isofox $(run_version isofox)"
+tools="nf-core/oncoanalyser amber cobalt purple linx sage pave chord"
+grep -q '^\[hmf.fusion\]' "$ini" && tools="$tools isofox"
+# resources/versions.json in the appendix copy $1 (empty value: not recorded); warnings on stdout
+write_versions() {
+    local args=() t json=$1/resources/versions.json
+    for t in $tools; do args+=(--arg "$t" "$(run_version "$t")"); done
+    jq -n "${args[@]}" --arg vep "$VEP_VERSION" --arg pcgr_module "$PCGR_MODULE" \
+        --arg hmf_djerba "$(basename "${DJERBA_MODULES%% *}")" '$ARGS.named' > "$json" || return 1
+    grep -q versions.json "$1/resources/WGS.oncoanalyser.description.html" \
+        || echo "WARNING: $1/resources/WGS.oncoanalyser.description.html does not read versions.json"
+    jq -e 'any(.[]; . == "")' "$json" > /dev/null && echo "WARNING: tool versions missing in $versions"
+    return 0
+}
 cp -rL --no-preserve=mode "$APPENDIX" "$out/work/appendix" || fail "copy of $APPENDIX failed"
-cat > "$description" <<EOF || fail "$description not written"
-<p>Tumour and matched normal, processed with the <a href="https://nf-co.re/oncoanalyser">nf-core/oncoanalyser</a> pipeline.</p>
-<p>Pipeline version $(run_version nf-core/oncoanalyser), reference genome V38 (GRCh38), experiment type WHOLE_GENOME.
-Tool versions recorded in the run output: AMBER $(run_version amber), COBALT $(run_version cobalt), PURPLE $(run_version purple),
-LINX $(run_version linx), SAGE $(run_version sage), PAVE $(run_version pave), CHORD $(run_version chord)$isofox.
-Variants were annotated for this report with VEP $VEP_VERSION and vcf2maf ($PCGR_MODULE),
-and reported with hmf_djerba $(basename "${DJERBA_MODULES%% *}").</p>
-EOF
-grep -q "not recorded" "$description" && echo "WARNING: tool versions missing in $versions" >> "$out/warnings.txt"
+write_versions "$out/work/appendix" >> "$out/warnings.txt" || fail "versions.json not written in $out/work/appendix"
 
 # 8. report
 start_time=$(date +%FT%H.%M.%S) 
@@ -211,17 +213,6 @@ pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q 
 ingest_rc=$?
 
 # 10. French report from the English report JSON (no new OncoKB query); a failure is only noted in status.txt
-french_description() {
-    sed 's/not recorded/non consignée/g' <<EOF
-<p>Tumeur et tissu normal apparié, traités avec le pipeline <a href="https://nf-co.re/oncoanalyser">nf-core/oncoanalyser</a>.</p>
-<p>Version du pipeline $(run_version nf-core/oncoanalyser), génome de référence V38 (GRCh38), type d'expérience WHOLE_GENOME.
-Versions des outils consignées dans les résultats de l'analyse : AMBER $(run_version amber), COBALT $(run_version cobalt), PURPLE $(run_version purple),
-LINX $(run_version linx), SAGE $(run_version sage), PAVE $(run_version pave), CHORD $(run_version chord)$isofox.
-Les variants ont été annotés pour ce rapport avec VEP $VEP_VERSION et vcf2maf ($PCGR_MODULE),
-et rapportés avec hmf_djerba $(basename "${DJERBA_MODULES%% *}").</p>
-EOF
-}
-
 # run in a subshell; return code is the failed step, read by french_report
 french_convert() {
     local fr=$1 json
@@ -232,10 +223,10 @@ french_convert() {
     json=$(ls "$out"/work/*_report.json 2>/dev/null)
     [ -n "$json" ] && [ "$(wc -l <<< "$json")" = 1 ] || return 3
     mkdir -p "$fr/work" && cp -rL --no-preserve=mode "$APPENDIX_FR" "$fr/work/appendix" || return 4
-    french_description > "$fr/work/appendix/resources/WGS.oncoanalyser.description.html" || return 4
+    write_versions "$fr/work/appendix" >> "$fr/warnings.txt" || return 4
     timeout $FRENCH_TIMEOUT python3 -m djerba_i18n.convert "$json" "$fr/work/report_fr.json" --appendix "$fr/work/appendix" \
         2> "$fr/convert.log" || return 5
-    grep '^WARNING' "$fr/convert.log" > "$fr/warnings.txt" || :
+    grep '^WARNING' "$fr/convert.log" >> "$fr/warnings.txt" || :
 }
 
 french_render() {
