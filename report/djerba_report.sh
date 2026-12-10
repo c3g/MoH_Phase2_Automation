@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Djerba report of one oncoanalyser run: HTML and PDF in <run_dir>/djerba/, PDF also in <run_dir>/results/.
 # Usage: djerba_report.sh -d <run_dir> [-g <group>] [-c <oncotree>] [-f]
-# -f: also a French report in <run_dir>/djerba/fr/ and <run_dir>/results/, made from the English one after the DB ingest;
-#     it never changes the English one.
+# -f: French report too, in <run_dir>/djerba/fr/ and <run_dir>/results/
 
 set -uo pipefail
 umask 007
@@ -18,7 +17,7 @@ PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --projec
 DJERBA_I18N_MODULE=mugqic/djerba_i18n/1.1.0   # French report (-f)
 APPENDIX_FR=/project/60007/MOH_PHASE2/oncoanalyser_prod/djerba/appendix_fr
 HTML_FR=$SUPPORT/custom_formatting/McGill_html_fr
-FRENCH_TIMEOUT=600   # seconds, for each of conversion and render
+FRENCH_TIMEOUT=600   # seconds, per step
 
 usage() {
     echo "Usage: $(basename "$0") -d <run_dir> [-g <group>] [-c <oncotree>] [-f]   (default group: run folder name, -f: French report too)"
@@ -167,14 +166,13 @@ if ! APPENDIX=$out/work/appendix ISOFOX=$isofox_csv "$SCRIPTS"/djerba_ini.sh -t 
     fail "INI not written"
 fi
 
-# 7. appendix copy; its versions paragraph reads the versions of this run from resources/versions.json
+# 7. appendix copy with the versions of this run
 versions=$run_dir/results/pipeline_info/nf_core_oncoanalyser_software_mqc_versions.yml
 run_version() {
     cat "$versions" 2>/dev/null | awk -v k="$1:" '$1 == k {v = $2} END {gsub(/^v|[\047"]/, "", v); print (v == "null") ? "" : v}'
 }
 tools="nf-core/oncoanalyser amber cobalt purple linx sage pave chord"
 grep -q '^\[hmf.fusion\]' "$ini" && tools="$tools isofox"
-# resources/versions.json in the appendix copy $1 (empty value: not recorded); warnings on stdout
 write_versions() {
     local args=() t json=$1/resources/versions.json
     for t in $tools; do args+=(--arg "$t" "$(run_version "$t")"); done
@@ -212,8 +210,7 @@ python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${g
 pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
 ingest_rc=$?
 
-# 10. French report from the English report JSON (no new OncoKB query); a failure is only noted in status.txt
-# run in a subshell; return code is the failed step, read by french_report
+# 10. French report from the English JSON; a failure only goes to status.txt
 french_convert() {
     local fr=$1 json
     type deactivate >/dev/null 2>&1 && deactivate
@@ -241,7 +238,7 @@ french_render() {
 french_report() {
     local fr=$out/fr
     french_reason=""
-    rm -f "$run_dir"/results/*.fr.pdf   # no French PDF of a previous run
+    rm -f "$run_dir"/results/*.fr.pdf   # previous run
     [ -n "$DJERBA_I18N_MODULE" ] || { french_reason="no djerba_i18n module set"; return; }
     [ -d "$APPENDIX_FR" ] || { french_reason="no French appendix in $APPENDIX_FR"; return; }
     [ -d "$HTML_FR" ] || { french_reason="no French header in $HTML_FR"; return; }
