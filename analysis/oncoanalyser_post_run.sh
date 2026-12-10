@@ -113,7 +113,7 @@ if [ "$status" = FAILED ]; then
 fi
 
 # 4. DJERBA REPORT -> <run_dir>/djerba/
-if ! "$SCRIPTS"/report/djerba_report.sh -d "$run_dir" -g "$group"; then
+if ! "$SCRIPTS"/report/djerba_report.sh -d "$run_dir" -g "$group" -f; then
   echo "WARNING: Djerba report failed for $group"
 fi
 
