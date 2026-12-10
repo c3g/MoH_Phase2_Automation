@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Djerba report of one oncoanalyser run: HTML and PDF in <run_dir>/djerba/, PDF also in <run_dir>/results/.
-# Usage: djerba_report.sh -d <run_dir> [-g <group>] [-c <oncotree>]
+# Usage: djerba_report.sh -d <run_dir> [-g <group>] [-c <oncotree>] [-f]
+# -f: also a French report in <run_dir>/djerba/fr/ and <run_dir>/results/, made from the English one after the DB ingest;
+#     it never changes the English one.
 
 set -uo pipefail
 umask 007
@@ -13,17 +15,23 @@ PCGR_MODULE=mugqic/pcgr/2.3.1   # vcf2maf and VEP
 VEP_VERSION=115
 REF_FASTA=/cvmfs/ref.mugqic/genomes/oncoanalyser/GRCh38_masked_exclusions_alts_hlas.fasta
 PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q"
+DJERBA_I18N_MODULE=mugqic/djerba_i18n/1.1.0   # French report (-f)
+APPENDIX_FR=/project/60007/MOH_PHASE2/oncoanalyser_prod/djerba/appendix_fr
+HTML_FR=$SUPPORT/custom_formatting/McGill_html_fr
+FRENCH_TIMEOUT=600   # seconds, for each of conversion and render
 
 usage() {
-    echo "Usage: $(basename "$0") -d <run_dir> [-g <group>] [-c <oncotree>]   (default group: run folder name)"
+    echo "Usage: $(basename "$0") -d <run_dir> [-g <group>] [-c <oncotree>] [-f]   (default group: run folder name, -f: French report too)"
     exit 1
 }
 oncotree_set=false
-while getopts 'hd:g:c:' OPTION; do
+french=false
+while getopts 'hd:g:c:f' OPTION; do
     case "$OPTION" in
         d) run_dir="$OPTARG" ;;
         g) group="$OPTARG" ;;
         c) oncotree="$OPTARG"; oncotree_set=true ;;
+        f) french=true ;;
         *) usage ;;
     esac
 done
@@ -87,6 +95,8 @@ mkdir -p "$out/work"
 
 # status.txt on exit
 status=FAILED
+french_status=skipped
+french_reason="English report not done"
 write_status() {
     {
         echo "status: $status"
@@ -98,6 +108,10 @@ write_status() {
         echo "oncotree_source: $oncotree_source"
         n_warnings=$(grep -c . "$out/warnings.txt" 2>/dev/null)
         echo "warnings: ${n_warnings:-0}"
+        if [ "$french" = true ]; then
+            echo "french: $french_status"
+            [ -n "$french_reason" ] && echo "french_reason: $french_reason"
+        fi
         echo "date: $(date +%FT%H.%M.%S)"
     } > "$out/status.txt"
     rm -rf "$out/.tmp"
@@ -193,5 +207,66 @@ module purge && source ~/project_tracking_cli/.venv/bin/activate
 python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${group}.djerba.json \
     --start "$start_time" --stop "$end_time" \
     --operation_cmd_line "djerba.py report -i ${ini} -o ${out} -w ${out}/work -p --no-archive" && \
-pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json && \
-exit 0
+pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
+ingest_rc=$?
+
+# 10. French report from the English report JSON (no new OncoKB query); a failure is only noted in status.txt
+french_description() {
+    sed 's/not recorded/non consignée/g' <<EOF
+<p>Tumeur et tissu normal apparié, traités avec le pipeline <a href="https://nf-co.re/oncoanalyser">nf-core/oncoanalyser</a>.</p>
+<p>Version du pipeline $(run_version nf-core/oncoanalyser), génome de référence V38 (GRCh38), type d'expérience WHOLE_GENOME.
+Versions des outils consignées dans les résultats de l'analyse : AMBER $(run_version amber), COBALT $(run_version cobalt), PURPLE $(run_version purple),
+LINX $(run_version linx), SAGE $(run_version sage), PAVE $(run_version pave), CHORD $(run_version chord)$isofox.
+Les variants ont été annotés pour ce rapport avec VEP $VEP_VERSION et vcf2maf ($PCGR_MODULE),
+et rapportés avec hmf_djerba $(basename "${DJERBA_MODULES%% *}").</p>
+EOF
+}
+
+# run in a subshell; return code is the failed step, read by french_report
+french_convert() {
+    local fr=$1 json
+    type deactivate >/dev/null 2>&1 && deactivate
+    module use $MUGQIC_INSTALL_HOME/modulefiles && module load $DJERBA_MODULES $DJERBA_I18N_MODULE || return 2
+    export DJERBA_PACKAGES=${DJERBA_PACKAGES:-djerba:hmf_djerba}:djerba_i18n DJERBA_LOCALE=fr-CA
+    export DJERBA_CORE_HTML_DIR=$HTML_FR DJERBA_TRACKING_DIR=$fr
+    json=$(ls "$out"/work/*_report.json 2>/dev/null)
+    [ -n "$json" ] && [ "$(wc -l <<< "$json")" = 1 ] || return 3
+    mkdir -p "$fr/work" && cp -rL --no-preserve=mode "$APPENDIX_FR" "$fr/work/appendix" || return 4
+    french_description > "$fr/work/appendix/resources/WGS.oncoanalyser.description.html" || return 4
+    timeout $FRENCH_TIMEOUT python3 -m djerba_i18n.convert "$json" "$fr/work/report_fr.json" --appendix "$fr/work/appendix" \
+        2> "$fr/convert.log" || return 5
+    grep '^WARNING' "$fr/convert.log" > "$fr/warnings.txt" || :
+}
+
+french_render() {
+    local fr=$1 pdf
+    (cd "$fr" && timeout $FRENCH_TIMEOUT djerba.py render -j "$fr/work/report_fr.json" -o "$fr" -p --no-archive) \
+        > "$fr/djerba.log" 2>&1 || return 6
+    pdf=$(ls "$fr"/*.pdf 2>/dev/null)
+    [ -n "$pdf" ] && [ "$(wc -l <<< "$pdf")" = 1 ] && mv "$pdf" "${pdf%.pdf}.fr.pdf" || return 6
+    cp "${pdf%.pdf}.fr.pdf" "$run_dir/results/" || return 7
+}
+
+french_report() {
+    local fr=$out/fr
+    french_reason=""
+    rm -f "$run_dir"/results/*.fr.pdf   # no French PDF of a previous run
+    [ -n "$DJERBA_I18N_MODULE" ] || { french_reason="no djerba_i18n module set"; return; }
+    [ -d "$APPENDIX_FR" ] || { french_reason="no French appendix in $APPENDIX_FR"; return; }
+    [ -d "$HTML_FR" ] || { french_reason="no French header in $HTML_FR"; return; }
+    ( french_convert "$fr" && french_render "$fr" )
+    local rc=$?
+    case $rc in
+        0) french_status=OK ;;
+        2) french_status=FAILED; french_reason="module load $DJERBA_I18N_MODULE failed" ;;
+        3) french_status=FAILED; french_reason="not exactly one report JSON in $out/work" ;;
+        4) french_status=FAILED; french_reason="French appendix not written in $fr/work/appendix" ;;
+        5) french_status=FAILED; french_reason="conversion failed, see $fr/convert.log" ;;
+        6) french_status=FAILED; french_reason="render failed, see $fr/djerba.log" ;;
+        7) french_status=FAILED; french_reason="French PDF not copied to $run_dir/results" ;;
+        *) french_status=FAILED; french_reason="unexpected exit code $rc" ;;
+    esac
+    echo "French report: $french_status${french_reason:+ ($french_reason)}"
+}
+[ "$french" = true ] && french_report
+exit $ingest_rc
