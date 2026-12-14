@@ -68,7 +68,7 @@ module purge && module load mugqic/oncoanalyser/3.0.0
 export NXF_HOME=${MOH_DIR}/oncoanalyser_prod/nxf_home
 export ONCO_SITE_DIR=$ONCO_SITE_DIR
 
-export NXF_OPTS="\$NXF_OPTS -Xms4g -Xmx12g"
+export NXF_OPTS=\"\$NXF_OPTS -Xms4g -Xmx12g\"
 export APPTAINER_TMPDIR=$ANALYSIS_DIR/tmp
 mkdir -p \$APPTAINER_TMPDIR
 
