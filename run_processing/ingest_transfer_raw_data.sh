@@ -82,7 +82,7 @@ if [ -s "$input"  ]; then
     module unload mugqic/python/3.10.4
 
     source ~/project_tracking_cli/.venv/bin/activate
-    ret="$(pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest run_processing --input-json $run_processing_json 2>&1 || true)"
+    ret="$(pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest run_processing --input-json $run_processing_json 2>&1 || true)"
     echo -e "$ret" | tee "${run_processing_json/.json/_${TIMESTAMP}_run_processing_ingestion.log}"
     if [[ $ret == *"has to be unique"*  ]] && [[ $ret == *"BadRequestError"*  ]]; then
         echo "Run $runfolder already ingested, proceeding to transfer of lane(s) ${lane}."

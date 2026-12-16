@@ -107,7 +107,7 @@ if [ $? -eq 0  ]; then
     source ~/project_tracking_cli/.venv/bin/activate
     ~/MoH_Phase2_Automation/run_processing/transfer2json.py --input $TEMP/$LISTFILE_FULLPATH --source "abacus" --destination $destination --output $TRANSFER_JSON --operation_cmd_line "globus transfer --sync-level mtime --jmespath 'task_id' --format=UNIX --submission-id $sub_id --label $runfolder --batch $TEMP/$LISTFILE $ABA_EP $DEST_EP" --start $timestamp_start --stop $timestamp_end
     echo "Ingesting transfer $TRANSFER_JSON..."
-    pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest transfer --input-json $TRANSFER_JSON
+    pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest transfer --input-json $TRANSFER_JSON
    
     # add ping to jenkins for finished transfer
     jq -r '
@@ -186,7 +186,7 @@ if [ $? -eq 0  ]; then
     source ~/project_tracking_cli/.venv/bin/activate
     ~/MoH_Phase2_Automation/run_processing/transfer2json.py --input $TEMP/$LISTFILE_FULLPATH --source "abacus" --destination $destination --output $TRANSFER_JSON --operation_cmd_line "globus transfer --sync-level mtime --jmespath 'task_id' --format=UNIX --submission-id $sub_id --label $runfolder --batch $TEMP/$LISTFILE $ABA_EP $DEST_EP" --start $timestamp_start --stop $timestamp_end
     echo "Ingesting transfer $TRANSFER_JSON..."
-    pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest transfer --input-json $TRANSFER_JSON
+    pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest transfer --input-json $TRANSFER_JSON
    
     # add ping to jenkins for finished transfer
 #    jq -r '
