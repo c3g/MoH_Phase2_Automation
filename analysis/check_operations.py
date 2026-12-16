@@ -7,7 +7,7 @@ import urllib.parse
 import sys
 
 class PtCli:
-    def __init__(self, project="MOH-Q", url_root="https://project-tracking.c3g-app.dev-sd4h.ca/"):
+    def __init__(self, project="MOH-Q", url_root="https://project-tracking.c3g-app.sd4h.ca/"):
         self.project = project
         self.base = ["pt-cli", "-q", "--project", project] + (["--url-root", url_root] if url_root else [])
 

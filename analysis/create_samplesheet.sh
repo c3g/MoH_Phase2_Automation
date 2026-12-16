@@ -59,7 +59,7 @@ source ~/project_tracking_cli/.venv/bin/activate
 
 # call client to get samplesheet for CaseType
 if [[ "$sample" ]]; then
-    SAMPLE_GROUPS=`pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q sample_group list --sample_name ${sample}` # find group name for sample
+    SAMPLE_GROUPS=`pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q sample_group list --sample_name ${sample}` # find group name for sample
     GROUP_NAME=$(echo "$SAMPLE_GROUPS" | jq -r '.[0].name')
 else
     GROUP_NAME=${sample_group}
@@ -71,5 +71,5 @@ else
     OUTPUT_DIR=""
 fi
 
-pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q digest oncoanalyser_samplesheet --sample_group_name ${GROUP_NAME} --endpoint cardinal ${TYPE_ARG} ${OUTPUT_DIR}
+pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q digest oncoanalyser_samplesheet --sample_group_name ${GROUP_NAME} --endpoint cardinal ${TYPE_ARG} ${OUTPUT_DIR}
 

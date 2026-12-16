@@ -73,14 +73,14 @@ MOH_DIR=/project/60007/MOH_PHASE2
 
 if [[ "$readset" ]]; then
     # find readset sample
-    READSET_ID=`pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q route "/project/MOH-Q/readsets?json={\"readset_name\":\"${readset}\"}" \
+    READSET_ID=`pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q route "/project/MOH-Q/readsets?json={\"readset_name\":\"${readset}\"}" \
     | jq -c '.DB_ACTION_OUTPUT[] | .id'`
-    sample=`pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q route "/project/MOH-Q/readsets/${READSET_ID}/samples" \
+    sample=`pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q route "/project/MOH-Q/readsets/${READSET_ID}/samples" \
     | jq -r -c '.DB_ACTION_OUTPUT[] | .name'`
 fi
 if [[ "$sample" ]]; then
     # find group(s) for sample
-    group=`pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q sample_group list --sample_name $sample \
+    group=`pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q sample_group list --sample_name $sample \
        | jq -r -c '.[] | select(.deleted == false and .deprecated == false) | .name'`
 fi
 # check to see if oncoanalyser is currently running
@@ -104,7 +104,7 @@ for GROUP in $group; do
     CASE="${GROUP%-T*}"
     ANALYSIS_DIR=${MOH_DIR}/MAIN/${CASE}/${GROUP}
     mkdir -p ${ANALYSIS_DIR}/tmp
-    ret=$(pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q digest oncoanalyser_samplesheet --sample_group_name $GROUP --endpoint cardinal -o ${ANALYSIS_DIR}/tmp 2>&1 || true)
+    ret=$(pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q digest oncoanalyser_samplesheet --sample_group_name $GROUP --endpoint cardinal -o ${ANALYSIS_DIR}/tmp 2>&1 || true)
     if [[ "$ret" == *WARNING* ]]; then 
         echo "$ret"
         echo "Not ready to launch oncoanalyser for group ${GROUP}."
@@ -127,7 +127,7 @@ for GROUP in $group; do
     ONCOANALYSER_JSON=${ANALYSIS_DIR}/${GROUP}.oncoanalyser.${TIMESTAMP}.json && \
     # add oncoanalyser launch json and ingest into DB to set operation to PENDING
     ~/MoH_Phase2_Automation/analysis/oncoanalyser2json.py -i ${ANALYSIS_DIR} -g ${GROUP} -t ${TIMESTAMP} -o ${ONCOANALYSER_JSON} && \
-    pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest analysis --input-json ${ONCOANALYSER_JSON} && \
+    pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest analysis --input-json ${ONCOANALYSER_JSON} && \
     sbatch ${ANALYSIS_DIR}/${GROUP}.oncoanalyser_${TIMESTAMP}.submit && echo "Oncoanalyser launched for ${GROUP}."
 done
 # do second ingest to set to running? Decide on trigger.

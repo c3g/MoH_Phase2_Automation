@@ -9,7 +9,7 @@ logging.basicConfig(format='%(levelname)s: %(asctime)s - %(message)s', level=log
 logger = logging.getLogger(__name__)
 
 SRC_BASE_PATH = "/project/60007/MOH_PHASE2/MAIN" 
-DEST_BASE_PATH = "/MOH-Q"
+DEST_BASE_PATH = "MOH-Q"
 
 def main():
     """ Main  """
@@ -111,7 +111,7 @@ def jsonify_delivery_transfer(transferred_json, db_files, source, destination, o
         src_path = SRC_BASE_PATH + "/" + record["source_path"].lstrip("/")
         dest_path = record["destination_path"].replace("/~/", "/").lstrip("/")
         src_location_uri = f"{source}://{src_path}"                            # cardinal:///project/.../results/purple/x.tsv
-        dest_location_uri = f"{destination}://{DEST_BASE_PATH}/{dest_path}"     # c3g-data-repos:///MOH-Q/<inst>/.../results/purple/x.tsv
+        dest_location_uri = f"{destination}://{DEST_BASE_PATH}/{dest_path}"     # c3g-data-repos://MOH-Q/<inst>/.../results/purple/x.tsv
 
         readset_names = readsets_of.get(os.path.normpath(src_path))
         if not readset_names:

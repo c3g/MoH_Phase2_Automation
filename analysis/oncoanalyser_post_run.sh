@@ -14,7 +14,7 @@ set -eo pipefail
 umask 007
 
 SCRIPTS=~/MoH_Phase2_Automation
-PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q"
+PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q"
 JENKINS_URL_FILE=~/.config/jenkins/notification_url.txt
 
 

@@ -13,7 +13,7 @@ APPENDIX=/project/60007/MOH_PHASE2/oncoanalyser_prod/djerba/appendix
 PCGR_MODULE=mugqic/pcgr/2.3.1   # vcf2maf and VEP
 VEP_VERSION=115
 REF_FASTA=/cvmfs/ref.mugqic/genomes/oncoanalyser/GRCh38_masked_exclusions_alts_hlas.fasta
-PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q"
+PT_CLI="pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q"
 DJERBA_I18N_MODULE=mugqic/djerba_i18n/1.1.0   # French report (-f)
 APPENDIX_FR=/project/60007/MOH_PHASE2/oncoanalyser_prod/djerba/appendix_fr
 HTML_FR=$SUPPORT/custom_formatting/McGill_html_fr
@@ -207,7 +207,7 @@ module purge && source ~/project_tracking_cli/.venv/bin/activate
 python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${group}.djerba.json \
     --start "$start_time" --stop "$end_time" \
     --operation_cmd_line "djerba.py report -i ${ini} -o ${out} -w ${out}/work -p --no-archive" && \
-pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
+pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
 ingest_rc=$?
 
 # 10. French report from the English JSON; a failure only goes to status.txt

@@ -69,7 +69,7 @@ specimen=$(basename "$(dirname "$run_dir")")
 # cohort + institution of the specimen from the DB
 unset PYTHONPATH
 source ~/project_tracking_cli/.venv/bin/activate
-read -r cohort institution < <(pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q route "/project/MOH-Q/specimens?json={\"specimen_name\":\"${specimen}\"}" \
+read -r cohort institution < <(pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q route "/project/MOH-Q/specimens?json={\"specimen_name\":\"${specimen}\"}" \
     | jq -r '.DB_ACTION_OUTPUT[0] | "\(.cohort) \(.institution)"') || true
 if [ -z "$institution" ] || [ "$cohort" = "null" ] || [ "$institution" = "null" ]; then
     echo "ERROR: cohort/institution of $specimen not found in the DB."
@@ -140,7 +140,7 @@ unset PYTHONPATH
 DB_FILES_DNA="$run_dir/tmp/${group}_${TIMESTAMP}_db_files_DNA.json"
 DB_FILES_RNA="$run_dir/tmp/${group}_${TIMESTAMP}_db_files_RNA.json"
 for type in DNA RNA; do
-    pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q digest delivery \
+    pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q digest delivery \
         --specimen_name "$specimen" --endpoint "$SRC_PLATFORM" --experiment_nucleic_acid_type "$type" \
         -o "$run_dir/tmp/${group}_${TIMESTAMP}_db_files_${type}.json"
 done
@@ -151,7 +151,7 @@ timestamp_end=$(date "+%Y-%m-%dT%H.%M.%S")
 ~/MoH_Phase2_Automation/delivery/delivery2json.py --input "$TRANSFERRED_JSON" --db_files "$DB_FILES_DNA" "$DB_FILES_RNA" --source $SRC_PLATFORM --destination $destination --output "$DELIVERY_JSON" --operation_cmd_line "globus transfer --sync-level mtime --jmespath 'task_id' --format=UNIX --submission-id $sub_id --label $group --batch $LISTFILE $SRC_EP $DEST_EP" --start $timestamp_start --stop $timestamp_end
 echo "Ingesting delivery $DELIVERY_JSON..."
 
-pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca/ --project MOH-Q ingest delivery --input-json "$DELIVERY_JSON" --no-delete
+pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest delivery --input-json "$DELIVERY_JSON"
 
 # Add group to queue for email notifications. Sent once daily via Jenkins.
 if [ "$notify" = true ]; then
