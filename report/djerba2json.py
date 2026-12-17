@@ -19,6 +19,7 @@ def parse_arguments():
     parser.add_argument('--start', required=False, help="Start time of operation (format: YYYY-MM-DDTHH.MM.SS).")
     parser.add_argument('--stop', required=False, help="End time of operation (format: YYYY-MM-DDTHH.MM.SS).")
     parser.add_argument('--operation_cmd_line', required=True, help="Command used for transfer.")
+    parser.add_argument('--french', action='store_true', help="Add the French report PDF.")
     
     return parser.parse_args()
 
@@ -41,7 +42,8 @@ def main():
             group = group,
             operation_cmd_line = args.operation_cmd_line,
             start = args.start,
-            stop = args.stop                                                                                                                                    
+            stop = args.stop,
+            french = args.french
             )
 
 def parse_samplesheet(samplesheet):
@@ -90,7 +92,7 @@ def md5sum(path):
             h.update(chunk)
     return h.hexdigest()
 
-def create(json_file, group, sample, readsets, start, stop, tumor_dna):
+def create(json_file, group, sample, readsets, start, stop, tumor_dna, french=False):
     """ Create entries for samples and readsets """
     
     with open(json_file, 'r') as j_file:
@@ -98,6 +100,8 @@ def create(json_file, group, sample, readsets, start, stop, tumor_dna):
 
     run_dir = os.path.dirname(os.path.abspath(json_file))
     djerba_report = os.path.join(run_dir, "results", f"{tumor_dna}_report.research.pdf")
+    french_report = os.path.join(run_dir, "results", f"{tumor_dna}_report.research.fr.pdf")
+    reports = [djerba_report] + ([french_report] if french else [])
 
     sample_json = {
         'sample_name': sample,
@@ -115,12 +119,12 @@ def create(json_file, group, sample, readsets, start, stop, tumor_dna):
                     'job_status': "COMPLETED",
                     'file': [
                         {
-                            "file_name": f"{tumor_dna}_report.research.pdf",
-                            "location_uri": f"cardinal://{djerba_report}",
-                            "file_md5sum": md5sum(djerba_report),
+                            "file_name": os.path.basename(report),
+                            "location_uri": f"cardinal://{report}",
+                            "file_md5sum": md5sum(report),
                             "file_deliverable": True
-
                         }
+                        for report in reports
                     ]
                 }
             ]
@@ -132,7 +136,7 @@ def create(json_file, group, sample, readsets, start, stop, tumor_dna):
     with open(json_file, 'w', encoding='utf-8') as j_file:
         json.dump(current_json_hash, j_file, ensure_ascii=False, indent=4)
 
-def jsonify_djerba(ini_file, json_file, run_dir, group, operation_cmd_line, start=None, stop=None):
+def jsonify_djerba(ini_file, json_file, run_dir, group, operation_cmd_line, start=None, stop=None, french=False):
     """Writing operation json based on djerba command."""
     start = start.replace('.', ':').replace('T', ' ') if start else None
     stop = stop.replace('.', ':').replace('T', ' ') if stop else None
@@ -166,7 +170,7 @@ def jsonify_djerba(ini_file, json_file, run_dir, group, operation_cmd_line, star
     samples, tumor_dna = parse_samplesheet(samplesheet_main)
 
     for sample, value in samples.items():
-        create(json_file, group, sample, value['readsets'], start, stop, tumor_dna)
+        create(json_file, group, sample, value['readsets'], start, stop, tumor_dna, french)
 
 if __name__ == '__main__':
     main()

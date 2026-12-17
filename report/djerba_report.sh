@@ -202,19 +202,11 @@ end_time=$(date +%FT%H.%M.%S)
 status=OK
 echo "Report: $(ls "$out"/*.pdf)"
 
-# 9. ingest to DB
-module purge && source ~/project_tracking_cli/.venv/bin/activate
-python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${group}.djerba.json \
-    --start "$start_time" --stop "$end_time" \
-    --operation_cmd_line "djerba.py report -i ${ini} -o ${out} -w ${out}/work -p --no-archive" && \
-pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
-ingest_rc=$?
-
-# 10. French report from the English JSON; a failure only goes to status.txt
+# 9. French report from the English JSON; a failure only goes to status.txt
 french_convert() {
     local fr=$1 json
     type deactivate >/dev/null 2>&1 && deactivate
-    module use $MUGQIC_INSTALL_HOME/modulefiles && module load $DJERBA_MODULES $DJERBA_I18N_MODULE || return 2
+    module purge && module use $MUGQIC_INSTALL_HOME/modulefiles && module load $DJERBA_MODULES $DJERBA_I18N_MODULE || return 2
     export DJERBA_PACKAGES=${DJERBA_PACKAGES:-djerba:hmf_djerba}:djerba_i18n DJERBA_LOCALE=fr-CA
     export DJERBA_CORE_HTML_DIR=$HTML_FR DJERBA_TRACKING_DIR=$fr
     json=$(ls "$out"/work/*_report.json 2>/dev/null)
@@ -232,7 +224,7 @@ french_render() {
         > "$fr/djerba.log" 2>&1 || return 6
     pdf=$(ls "$fr"/*.pdf 2>/dev/null)
     [ -n "$pdf" ] && [ "$(wc -l <<< "$pdf")" = 1 ] && mv "$pdf" "${pdf%.pdf}.fr.pdf" || return 6
-    cp "${pdf%.pdf}.fr.pdf" "$run_dir/results/" || return 7
+    cp "${pdf%.pdf}.fr.pdf" "$run_dir/results/" || { rm -f "$run_dir/results/$(basename "${pdf%.pdf}").fr.pdf"; return 7; }
 }
 
 french_report() {
@@ -257,4 +249,14 @@ french_report() {
     echo "French report: $french_status${french_reason:+ ($french_reason)}"
 }
 [ "$french" = true ] && french_report
+
+# 10. ingest to DB, with the French PDF if done
+french_arg=""
+[ "$french_status" = OK ] && french_arg=--french
+module purge && source ~/project_tracking_cli/.venv/bin/activate
+python ~/MoH_Phase2_Automation/report/djerba2json.py -i ${ini} -o ${run_dir}/${group}.djerba.json \
+    --start "$start_time" --stop "$end_time" $french_arg \
+    --operation_cmd_line "djerba.py report -i ${ini} -o ${out} -w ${out}/work -p --no-archive" && \
+pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q ingest analysis --input-json ${run_dir}/${group}.djerba.json
+ingest_rc=$?
 exit $ingest_rc
