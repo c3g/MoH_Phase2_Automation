@@ -293,6 +293,9 @@ def jsonify_oncoanalyser_metrics(run_dir, group, results_dir, output_json, reads
         if role not in owners or (process in RNA_PROCESSES and not has_rna):
             continue
         job = make_job(process, sample_id, group, trace_rows)
+        # cancelled task that never started (ABORTED). the trace has no end_time but db needs end_time
+        if job["job_status"] == "CANCELLED" and job["job_stop"] is None:
+            job["job_stop"] = head["job_stop"]
         if run_stopped and job["job_status"] == "COMPLETED":
             job["file"] = job_files(process, sample_id, group, results_dir)
         jobs[process] = job
