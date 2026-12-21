@@ -3,16 +3,17 @@
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h [-g group] [-d analysis_dir]"
+    echo "script usage: $THIS_SCRIPT -h [-g group] [-d analysis_dir] [-t timestamp] [-c config]"
     echo "Usage:"
     echo " -h                               Display this help message."
     echo " -g <group>                       Sample group for which to construct submission script. Sample sheet must already exist"
     echo " -d <analysis_dir>                Analysis directory where to write submission script."
     echo " -t <timestamp>                   Timestamp for analysis. (Default: current date and time)."
+    echo " -c <config>                      Full path of an additional Nextflow config, added at the end of the config list."
     exit 1                      
 }
 
-while getopts 'hg::d::t:' OPTION; do
+while getopts 'hg:d:t:c:' OPTION; do
     case "$OPTION" in
         g)
             GROUP="$OPTARG"
@@ -22,6 +23,9 @@ while getopts 'hg::d::t:' OPTION; do
             ;;
         t)
             TIMESTAMP="$OPTARG"
+            ;;
+        c)
+            EXTRA_CONFIG="$OPTARG"
             ;;
         h)
             usage
@@ -54,6 +58,15 @@ ONCOANALYSER_CONFIGS=/cvmfs/soft.mugqic/CentOS6/software/oncoanalyser/oncoanalys
 MOH_DIR=/project/60007/MOH_PHASE2
 ONCO_SITE_DIR=${MOH_DIR}/oncoanalyser_prod/config
 
+# CONFIG_LIST: comma separated, for 'nextflow run'
+# TRACE_OPTS:  one -c per file, for 'nextflow config'
+CONFIG_LIST="${ONCOANALYSER_CONFIGS}/onco.config,${ONCO_SITE_DIR}/cardinal_site.config"
+TRACE_OPTS="-c ${ONCOANALYSER_CONFIGS}/onco.config -c ${ONCO_SITE_DIR}/cardinal_site.config"
+if [[ "$EXTRA_CONFIG" ]]; then
+    CONFIG_LIST="${CONFIG_LIST},${EXTRA_CONFIG}"
+    TRACE_OPTS="${TRACE_OPTS} -c ${EXTRA_CONFIG}"
+fi
+
 echo """#!/bin/bash
 #SBATCH --job-name=oncoanalyser_${GROUP}
 #SBATCH --time=72:00:00
@@ -74,7 +87,7 @@ mkdir -p \$APPTAINER_TMPDIR
 
 cd $ANALYSIS_DIR && \\
 nextflow run $ONCOANALYSER_HOME -profile singularity \\
-  -c ${ONCOANALYSER_CONFIGS}/onco.config,${ONCO_SITE_DIR}/cardinal_site.config \\
+  -c ${CONFIG_LIST} \\
   --mode wgts --genome GRCh38_hmf \\
   --input ${SAMPLESHEET} --outdir results \\
   -resume
@@ -83,6 +96,6 @@ nextflow run $ONCOANALYSER_HOME -profile singularity \\
 # create submission config trace
 module use /cvmfs/soft.mugqic/CentOS6/modulefiles
 module purge && module load mugqic/oncoanalyser/3.0.0
-nextflow -q -c ${ONCOANALYSER_CONFIGS}/onco.config -c ${ONCO_SITE_DIR}/cardinal_site.config config -show-profiles > ${ANALYSIS_DIR}/Oncoanalyser_${TIMESTAMP}.trace.config
+nextflow -q ${TRACE_OPTS} config -show-profiles > ${ANALYSIS_DIR}/Oncoanalyser_${TIMESTAMP}.trace.config
 
 echo "Oncoanalyser submission script created for group ${GROUP}."

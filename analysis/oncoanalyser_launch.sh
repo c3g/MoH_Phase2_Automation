@@ -9,19 +9,21 @@
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h -f [-r readset] [-s sample] [-g group]"
+    echo "script usage: $THIS_SCRIPT -h -f [-r readset] [-s sample] [-g group] [-c config]"   # CHANGED
     echo "Usage:"
     echo " -h                               Display this help message."
     echo " -r <readset>                     Readset for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -g <group>."
     echo " -s <sample>                      Sample for which to construct sample sheet and launch analysis. To be used instead of -r <readset> or -g <group>."
     echo " -g <group>                       Sample group for which to construct sample sheet and launch analysis. To be used instead of -s <sample> or -r <readset>."
     echo " -f                               Force restart for already completed group."
+    echo " -c <config>                      Additional Nextflow config for a relaunch, added at the end of the config list (overrides earlier configs)."   # NEW
     exit 1                      
 }
 
 force=false
+extra_config=""   # NEW
 
-while getopts 'hfr::s::g:' OPTION; do
+while getopts 'hfr:s:g:c:' OPTION; do   # CHANGED (added c:)
     case "$OPTION" in
         r)
             readset="$OPTARG"
@@ -34,6 +36,9 @@ while getopts 'hfr::s::g:' OPTION; do
             ;;
         f)  
             force=true
+            ;;
+        c)
+            extra_config="$OPTARG"
             ;;
         h)
             usage
@@ -104,6 +109,17 @@ for GROUP in $group; do
     CASE="${GROUP%-T*}"
     ANALYSIS_DIR=${MOH_DIR}/MAIN/${CASE}/${GROUP}
     mkdir -p ${ANALYSIS_DIR}/tmp
+
+    # additional config for relaunch (file name, must be in the run directory)
+    EXTRA_CONFIG_OPT=""
+    if [[ "$extra_config" ]]; then
+        if [[ ! -f "${ANALYSIS_DIR}/${extra_config}" ]]; then
+            echo "ERROR: ${ANALYSIS_DIR}/${extra_config} not found."
+            break
+        fi
+        EXTRA_CONFIG_OPT="-c ${ANALYSIS_DIR}/${extra_config}"
+    fi
+    
     ret=$(pt-cli --url-root https://project-tracking.c3g-app.sd4h.ca/ --project MOH-Q digest oncoanalyser_samplesheet --sample_group_name $GROUP --endpoint cardinal -o ${ANALYSIS_DIR}/tmp 2>&1 || true)
     if [[ "$ret" == *WARNING* ]]; then 
         echo "$ret"
@@ -123,7 +139,7 @@ for GROUP in $group; do
     TIMESTAMP=$(date +%FT%H.%M.%S)
     ~/MoH_Phase2_Automation/analysis/create_samplesheet.sh ${NUCLEIC_ACID_TYPE} -g ${GROUP} -o ${ANALYSIS_DIR}/samplesheets/${TIMESTAMP} && \
     # create oncoanalyser submission script
-    ~/MoH_Phase2_Automation/analysis/create_oncoanalyser_submission.sh -g ${GROUP} -d ${ANALYSIS_DIR} -t ${TIMESTAMP} && \
+    ~/MoH_Phase2_Automation/analysis/create_oncoanalyser_submission.sh -g ${GROUP} -d ${ANALYSIS_DIR} -t ${TIMESTAMP} ${EXTRA_CONFIG_OPT} && \
     ONCOANALYSER_JSON=${ANALYSIS_DIR}/${GROUP}.oncoanalyser.${TIMESTAMP}.json && \
     # add oncoanalyser launch json and ingest into DB to set operation to PENDING
     ~/MoH_Phase2_Automation/analysis/oncoanalyser2json.py -i ${ANALYSIS_DIR} -g ${GROUP} -t ${TIMESTAMP} -o ${ONCOANALYSER_JSON} && \
