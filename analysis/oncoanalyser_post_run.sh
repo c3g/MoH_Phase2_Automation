@@ -90,9 +90,11 @@ fi
 echo "$status"
 
 # 2. UPDATE JSON
+source ~/project_tracking_cli/.venv/bin/activate
 if ! python3 "$SCRIPTS"/analysis/oncoanalyser2json.py -i "$run_dir" -t "$timestamp" -g "$group" -o "$json"; then
   echo "ERROR: oncoanalyser2json.py failed for $group"
   exit 1
+deactivate
 fi
 
 # 3. INGEST
