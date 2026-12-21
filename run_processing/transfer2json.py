@@ -37,7 +37,7 @@ def main():
             stop = args.stop                                                                                                                                    
             )
 
-def _append_file(json_output, readset_name, src_location_uri, dest_location_uri):
+def _append_file(json_output, readset_name, src_location_uri, dest_location_uri, valid=False):
     """Append a file entry to an existing readset or create a new one."""
     
     for readset in json_output["readset"]:
@@ -50,18 +50,31 @@ def _append_file(json_output, readset_name, src_location_uri, dest_location_uri)
                 )
             return
         #Not found: create new
-    json_output["readset"].append(
-            {
-                "readset_name": readset_name,
-                "readset_state": "VALID",
-                "file": [
-                    {
-                        "src_location_uri": src_location_uri,
-                        "dest_location_uri": dest_location_uri
-                    }
-                ]
-            }
-        )
+    if valid:
+        json_output["readset"].append(
+                {
+                    "readset_name": readset_name,
+                    "readset_state": "VALID",
+                    "file": [
+                        {
+                            "src_location_uri": src_location_uri,
+                            "dest_location_uri": dest_location_uri
+                        }
+                    ]
+                }
+            )
+    else:
+        json_output["readset"].append(
+                        {
+                            "readset_name": readset_name,
+                            "file": [
+                                {
+                                    "src_location_uri": src_location_uri,
+                                    "dest_location_uri": dest_location_uri
+                                }
+                            ]
+                        }
+                    )
 
 def jsonify_raw_data_transfer(batch_file, source, destination, output, operation_cmd_line, start=None, stop=None):
     """Writing transfer json based on batch file."""
@@ -92,7 +105,10 @@ def jsonify_raw_data_transfer(batch_file, source, destination, output, operation
             src_location_uri = f"{source}://{src_path}"
             dest_location_uri = f"{destination}://{dest_path.strip()}"
 
-            _append_file(json_output, readset, src_location_uri, dest_location_uri)
+            if destination != 'bqc19':
+                _append_file(json_output, readset, src_location_uri, dest_location_uri, valid=False)
+            else:
+                _append_file(json_output, readset, src_location_uri, dest_location_uri, valid=True)
 
             # add destination == 'c3g-data-repos' when prod bucket mount ready
             if destination == 'bqc19':
