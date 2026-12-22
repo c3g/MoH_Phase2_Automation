@@ -116,6 +116,10 @@ source "$ENV_FILE"
 
 if [[ "$existing_task" ]]; then
     # -t: already transferred, only record it
+    if grep -qs "$existing_task" "$run_dir/$group".delivery.*.json; then
+        echo "ERROR: Globus task $existing_task is already recorded."
+        exit 1
+    fi
     task_id="$existing_task"
     sub_id="none, recorded from task $task_id"
     echo "No new transfer: recording Globus task '$task_id'."
