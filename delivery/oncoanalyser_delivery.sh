@@ -10,12 +10,13 @@ umask 007
 THIS_SCRIPT=$(basename "$0")
 
 usage() {
-    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>] [-n]"
+    echo "script usage: $THIS_SCRIPT -h -i <run_dir> -g <group> [-d <destination>] [-t <task_id>] [-n]"
     echo "Usage:"
     echo " -h                  Display this help message."
     echo " -i <run_dir>        Run folder of the analysis (holds results)."
     echo " -g <group>          Group to deliver."
     echo " -d <destination>    Destination of the delivery (Default: c3g-data-repos)."
+    echo " -t <task_id>        Do not transfer: only record this finished Globus task (delivered but not recorded)."
     echo " -n                  Do not add this delivery to the e-mail notification queue."
     exit 1
 }
@@ -24,11 +25,12 @@ destination="c3g-data-repos"
 notify=true
 NOTIFY_QUEUE="${NOTIFY_QUEUE:-$HOME/moh_delivery_notify/queue.tsv}"
 
-while getopts 'hi:g:d:n' OPTION; do
+while getopts 'hi:g:d:t:n' OPTION; do
     case "$OPTION" in
         i) run_dir="$OPTARG" ;;
         g) group="$OPTARG" ;;
         d) destination="$OPTARG" ;;
+        t) existing_task="$OPTARG" ;;
         n) notify=false ;;
         *) usage ;;
     esac
@@ -112,17 +114,24 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 source "$ENV_FILE"
 
-sub_id="$(globus task generate-submission-id)"
-# Start the batch transfer
-task_id="$(globus transfer --sync-level mtime --jmespath 'task_id' --format=UNIX --submission-id "$sub_id" --label "$group" --batch "$LISTFILE" $SRC_EP $DEST_EP)"
-echo -e "Waiting on 'globus transfer' task '$task_id'.\nTo monitor the transfer see: https://app.globus.org/activity/$task_id/overview"
+if [[ "$existing_task" ]]; then
+    # -t: already transferred, only record it
+    task_id="$existing_task"
+    sub_id="none, recorded from task $task_id"
+    echo "No new transfer: recording Globus task '$task_id'."
+else
+    sub_id="$(globus task generate-submission-id)"
+    # Start the batch transfer
+    task_id="$(globus transfer --sync-level mtime --jmespath 'task_id' --format=UNIX --submission-id "$sub_id" --label "$group" --batch "$LISTFILE" $SRC_EP $DEST_EP)"
+    echo -e "Waiting on 'globus transfer' task '$task_id'.\nTo monitor the transfer see: https://app.globus.org/activity/$task_id/overview"
 
-echo "$task_id" > "$run_dir/tmp/${group}_${TIMESTAMP}_globus_task_id"
+    echo "$task_id" > "$run_dir/tmp/${group}_${TIMESTAMP}_globus_task_id"
 
-# wait for the Globus task to end, poll every 60 seconds
-if ! globus task wait "$task_id" --polling-interval 60 -H; then
-    echo "ERROR: Globus task $task_id did not succeed."
-    exit 1
+    # wait for the Globus task to end, poll every 60 seconds
+    if ! globus task wait "$task_id" --polling-interval 60 -H; then
+        echo "ERROR: Globus task $task_id did not succeed."
+        exit 1
+    fi
 fi
 
 #list all transferred files
