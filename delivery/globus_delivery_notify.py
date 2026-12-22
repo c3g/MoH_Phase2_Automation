@@ -293,20 +293,47 @@ def load_template(template_path):
     return first.split(":", 1)[1].strip(), body.lstrip("\n")
 
 
-def case_names(cases):
-    """Case names to list in the email (the specimen folder, e.g. MoHQ-CS-235-2), no duplicates."""
+UPDATE_LABEL = " (mise à jour / update)"
+UPDATES_NOTE_FR = ("\nLes cas marqués « mise à jour » avaient déjà été livrés : leurs résultats ont été mis à jour "
+                   "(par exemple ajout des données ARN ou nouvelle analyse) et remplacent les précédents au même emplacement.\n")
+UPDATES_NOTE_EN = ("\nCases marked \"update\" were delivered before: their results have been updated "
+                   "(e.g. RNA data added or re-analysis) and replace the previous ones at the same location.\n")
+
+
+def previously_notified(cfg):
+    """Groups (…-T0) already in an archived queue (archive/sent_*.tsv: date, group, path)."""
+    import glob, os
+    pattern = os.path.expanduser(cfg.get("history_glob", "~/moh_delivery_notify/archive/sent_*.tsv"))
+    seen = set()
+    for f in glob.glob(pattern):
+        with open(f, encoding="utf-8") as fh:
+            for line in fh:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) >= 2 and parts[1]:
+                    seen.add(parts[1].strip())
+    return seen
+
+
+def case_names(cases, seen=frozenset()):
+    """Case names to list in the email (the specimen folder, e.g. MoHQ-CS-235-2), no duplicates.
+    Cases already notified before (group in `seen`) get UPDATE_LABEL."""
     names = []
     for c in cases:
         n = c.get("specimen") or c.get("group") or c["path"]
+        if c.get("group") in seen:
+            n += UPDATE_LABEL
         if n not in names:
             names.append(n)
     return sorted(names)
 
 
 def build_message(recipient, cfg, collection_id):
-    names = case_names(recipient["cases"])
+    names = case_names(recipient["cases"], previously_notified(cfg))
+    has_update = any(n.endswith(UPDATE_LABEL) for n in names)
     ident = recipient["identity"]
     values = {
+        "updates_note_fr": UPDATES_NOTE_FR if has_update else "",
+        "updates_note_en": UPDATES_NOTE_EN if has_update else "",
         "project": cfg.get("project", ""),
         "n_cases": len(names),
         "cases": ", ".join(names) if cfg.get("case_list", "csv") == "csv" else "\n".join("  - " + n for n in names),
